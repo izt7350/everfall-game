@@ -470,6 +470,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #gameRoot .petcard:first-of-type{padding-top:0}
 #gameRoot .petcard:last-child{border-bottom:0;padding-bottom:0}
 #gameRoot .petcard-head{display:flex;align-items:center;gap:14px}
+.dog-look-add span{font-size:34px;line-height:1;color:var(--dim);font-weight:300}.dog-look-add{border-style:dashed !important}
 #gameRoot .pet-icon{flex:0 0 auto;display:grid;place-items:center;width:76px;height:76px;border-radius:12px;border:1px solid var(--line);background:var(--panel2);overflow:hidden}
 #gameRoot .pet-icon img{display:block;width:68px;height:68px;object-fit:contain}
 #gameRoot .upb{color:var(--accent);font-size:.9em}
@@ -2383,7 +2384,7 @@ function norm(c){const a=(v,d)=>Array.isArray(v)?v:d,pr=(v,d)=>Array.isArray(v)&
  if(!okPhoto(c.photo))o.photo=null;o.blocked=a(c.blocked,[]).filter(x=>typeof x==="string");
  if(!c.v2)Object.assign(o,kit(c.job));else{o.equipped=c.equipped&&typeof c.equipped==="object"?c.equipped:{};o.vehicles=a(c.vehicles,[]);o.ground=c.ground&&typeof c.ground==="object"?c.ground:{}}
  const pet=c.pet&&typeof c.pet==="object"?c.pet:null;
- o.pet=pet?{species:pet.species==="고양이"?"고양이":"강아지",name:String(pet.name||pet.species||"강아지").slice(0,10),hunger:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.hunger)?+pet.hunger:100))),affection:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.affection)?+pet.affection:50))),petAt:isFinite(+pet.petAt)?+pet.petAt:0,hungerAt:isFinite(+pet.hungerAt)?+pet.hungerAt:Date.now(),affectionAt:isFinite(+pet.affectionAt)?+pet.affectionAt:Date.now(),...(+pet.look>=1&&+pet.look<=(pet.species==="고양이"?11:15)?{look:Math.floor(+pet.look)}:{})}:null;
+ o.pet=pet?{species:pet.species==="고양이"?"고양이":"강아지",name:String(pet.name||pet.species||"강아지").slice(0,10),hunger:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.hunger)?+pet.hunger:100))),affection:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.affection)?+pet.affection:50))),petAt:isFinite(+pet.petAt)?+pet.petAt:0,hungerAt:isFinite(+pet.hungerAt)?+pet.hungerAt:Date.now(),affectionAt:isFinite(+pet.affectionAt)?+pet.affectionAt:Date.now(),...(+pet.look>=1&&+pet.look<=(pet.species==="고양이"?11:15)?{look:Math.floor(+pet.look)}:{}),...(okLookImg(pet.lookImg)?{lookImg:pet.lookImg}:{})}:null;
  o.petAdoptLockUntil=Math.max(0,+c.petAdoptLockUntil||0);
  o.gmTestWeapons=!!c.gmTestWeapons;
  o.tutorialSeen=!!c.tutorialSeen;
@@ -6907,7 +6908,7 @@ function repairAirship(){
  sfx("ok");
  pop("비행선 수리 완료",`<p>비행선을 다시 띄울 수 있게 되었다. 동행에 추가되었다.</p><p class="dim">이름을 지어 줄 수 있다. 마력석으로 연료를 채운 뒤 대지역·대륙 이동에서 ‘비행선’을 고르면 된다.</p><input id="rnIn" maxlength="10" placeholder="비행선 이름" value="">`,
   [{t:"이름 짓기",c:"",fn:()=>{const v=(($("rnIn")||{}).value||"").trim();const a=airShip();if(a&&v){a.name=v.slice(0,10);try{rideRender()}catch(e){};try{opts.save(cp(snap()))}catch(e){}}airLookPick()}},{t:"나중에",fn:()=>airLookPick()}]);
- function airLookPick(){const a=airShip();if(!a)return;pickLook("airship",a.look||0,"비행선 외형 고르기",l=>{const b=airShip();if(!b)return;b.look=l;try{rideRender()}catch(e){};try{opts.save(cp(snap()))}catch(e){}},true)}
+ function airLookPick(){const a=airShip();if(!a)return;pickLook("airship",a.look||0,"비행선 외형 고르기",(l,im)=>{const b=airShip();if(!b)return;if(im){b.lookImg=im;delete b.look}else{b.look=l;delete b.lookImg}try{rideRender()}catch(e){};try{opts.save(cp(snap()))}catch(e){}},true)}
 }
 function groundRender(){
  const shared=sharedGround.items||[],local=groundMigrating.has(gkey())?[]:(me.ground[gkey()]||[]),rows=[];
@@ -7061,24 +7062,43 @@ const DOG_LOOKS=15; // 2026-11-21: dog_15(보더 콜리) 추가
 const LOOK_SETS={dog:Array.from({length:DOG_LOOKS},(_,i)=>`icons/dog_${i+1}.png`),cat:["icons/cat.png",...Array.from({length:10},(_,i)=>`icons/cat_${i+1}.png`)],airship:["icons/airship.png",...Array.from({length:11},(_,i)=>`icons/airship_${i+1}.png`)],horse:["icons/horse.png",...Array.from({length:12},(_,i)=>`icons/horse_${i+1}.png`)]};
 const lookSrc=(kind,look,fallback)=>{const l=LOOK_SETS[kind]||[],n=Math.floor(+look||0);return n>=1&&n<=l.length?l[n-1]:fallback};
 const petLookKind=p=>p&&p.species==="고양이"?"cat":"dog";
-const petImgSrc=p=>p&&p.species==="고양이"?lookSrc("cat",p.look,"icons/cat.png"):lookSrc("dog",p&&p.look,"icons/dog.png");
+const petImgSrc=p=>p&&okLookImg(p.lookImg)?p.lookImg:p&&p.species==="고양이"?lookSrc("cat",p.look,"icons/cat.png"):lookSrc("dog",p&&p.look,"icons/dog.png");
 function pickDogLook(cur,title,cb,lock){return pickLook("dog",cur,title,cb,lock)}
-function pickLook(kind,cur,title,cb,lock){
- const L=LOOK_SETS[kind]||[];
- let sel=+cur>=1&&+cur<=L.length?Math.floor(+cur):1+Math.floor(Math.random()*L.length);
- const grid=L.map((src,i)=>`<button type="button" class="dog-look${i+1===sel?" on":""}" data-look="${i+1}" aria-label="외형 ${i+1}"><img src="${src}" alt=""></button>`).join("");
- pop(title,`<p class="dim">마음에 드는 모습을 골라 주세요.</p><div class="dog-look-grid">${grid}</div>`,[{t:"선택",c:"",fn:()=>cb(sel)},...(lock?[]:[{t:"취소"}])],!!lock);
- $("pb").onclick=e=>{const b=e.target.closest("[data-look]");if(!b)return;sel=+b.dataset.look;$("pb").querySelectorAll(".dog-look").forEach(x=>x.classList.toggle("on",x===b))};
+// 2026-11-28: 강아지·고양이·비행선은 [+]로 직접 이미지 업로드 가능 — 128px로 줄여 dataURL(lookImg)로 캐릭터에 저장. 기본 외형을 고르면 lookImg는 지움.
+const LOOK_CUSTOM_KINDS=["dog","cat","airship"],LOOK_IMG_MAX=90000;
+const okLookImg=v=>typeof v==="string"&&/^data:image\/(png|webp|jpeg);base64,/.test(v)&&v.length<=LOOK_IMG_MAX;
+function lookImgFromFile(file){return new Promise((res,rej)=>{
+ if(!file||!/^image\//.test(file.type))return rej(new Error("이미지 파일이 아닙니다."));
+ const url=URL.createObjectURL(file),im=new Image();
+ im.onload=()=>{try{const S=128,c=document.createElement("canvas");c.width=c.height=S;const g=c.getContext("2d"),k=Math.min(S/im.width,S/im.height),w=Math.round(im.width*k),h=Math.round(im.height*k);g.imageSmoothingQuality="high";g.drawImage(im,(S-w)/2,(S-h)/2,w,h);
+  let d=c.toDataURL("image/png");if(d.length>LOOK_IMG_MAX)d=c.toDataURL("image/webp",.85);if(d.length>LOOK_IMG_MAX||!/^data:image\/webp/.test(d)&&d.length>LOOK_IMG_MAX)d=c.toDataURL("image/webp",.6);
+  URL.revokeObjectURL(url);d.length<=LOOK_IMG_MAX?res(d):rej(new Error("이미지가 너무 큽니다."))}catch(e){URL.revokeObjectURL(url);rej(e)}};
+ im.onerror=()=>{URL.revokeObjectURL(url);rej(new Error("이미지를 읽지 못했습니다."))};im.src=url})}
+function pickLook(kind,cur,title,cb,lock,curImg){
+ const L=LOOK_SETS[kind]||[],custom=LOOK_CUSTOM_KINDS.includes(kind);
+ let img=custom&&okLookImg(curImg)?curImg:"";
+ let sel=img?"custom":(+cur>=1&&+cur<=L.length?Math.floor(+cur):1+Math.floor(Math.random()*L.length));
+ const grid=L.map((src,i)=>`<button type="button" class="dog-look${i+1===sel?" on":""}" data-look="${i+1}" aria-label="외형 ${i+1}"><img src="${src}" alt=""></button>`).join("")+
+  (custom?`<button type="button" class="dog-look dog-look-add${sel==="custom"?" on":""}" data-look="custom" aria-label="직접 올리기" title="직접 이미지 올리기">${img?`<img src="${img}" alt="">`:`<span>+</span>`}</button>`:"");
+ pop(title,`<p class="dim">마음에 드는 모습을 골라 주세요.${custom?" [+]로 직접 이미지를 올릴 수도 있어요.":""}</p><div class="dog-look-grid">${grid}</div>${custom?`<input type="file" id="lookFile" accept="image/*" hidden>`:""}`,
+  [{t:"선택",c:"",fn:()=>sel==="custom"?(img?cb(0,img):(toast("이미지를 먼저 올려 주세요."),pickLook(kind,cur,title,cb,lock,curImg))):cb(sel,"")},...(lock?[]:[{t:"취소"}])],!!lock);
+ const mark=b=>$("pb").querySelectorAll(".dog-look").forEach(x=>x.classList.toggle("on",x===b));
+ $("pb").onclick=e=>{const b=e.target.closest("[data-look]");if(!b)return;
+  if(b.dataset.look==="custom"){if(img&&sel!=="custom"){sel="custom";mark(b);return}const f=$("lookFile");if(f){f.value="";f.click()}return}
+  sel=+b.dataset.look;mark(b)};
+ const f=$("lookFile");if(f)f.onchange=async()=>{const file=f.files&&f.files[0];if(!file)return;
+  try{img=await lookImgFromFile(file);sel="custom";const b=$("pb").querySelector('[data-look="custom"]');if(b){b.innerHTML=`<img src="${img}" alt="">`;mark(b)}}
+  catch(e){toast(e.message||"이미지를 올리지 못했습니다.")}};
 }
-function askPetName(species,look){
- if(!look){pickLook(species==="고양이"?"cat":"dog",0,`${species} 외형 고르기`,l=>askPetName(species,l),true);return}
- pop("이름 짓기",`${look?`<div style="text-align:center"><img src="${lookSrc(species==="고양이"?"cat":"dog",look,"")}" alt="" style="width:72px;height:72px;object-fit:contain"></div>`:""}<p>${species}의 이름을 정해 주세요.</p><input id="petNameIn" maxlength="10" placeholder="${species}">`,[
-  {t:"입양",c:"",fn:()=>adoptPet(species,($("petNameIn")&&$("petNameIn").value||"").trim().slice(0,10)||species,look)}
+function askPetName(species,look,lookImg){
+ if(!look&&!lookImg){pickLook(species==="고양이"?"cat":"dog",0,`${species} 외형 고르기`,(l,im)=>askPetName(species,l||0,im),true);return}
+ pop("이름 짓기",`${look||lookImg?`<div style="text-align:center"><img src="${lookImg||lookSrc(species==="고양이"?"cat":"dog",look,"")}" alt="" style="width:72px;height:72px;object-fit:contain"></div>`:""}<p>${species}의 이름을 정해 주세요.</p><input id="petNameIn" maxlength="10" placeholder="${species}">`,[
+  {t:"입양",c:"",fn:()=>adoptPet(species,($("petNameIn")&&$("petNameIn").value||"").trim().slice(0,10)||species,look,lookImg)}
  ],true);
  setTimeout(()=>{const i=$("petNameIn");if(i){i.focus();i.select()}},0);
 }
-function adoptPet(species,name,look){
- me.pet={species,name,hunger:100,affection:50,petAt:0,hungerAt:Date.now(),affectionAt:Date.now(),...(look?{look:Math.floor(+look)}:{})};
+function adoptPet(species,name,look,lookImg){
+ me.pet={species,name,hunger:100,affection:50,petAt:0,hungerAt:Date.now(),affectionAt:Date.now(),...(look?{look:Math.floor(+look)}:{}),...(okLookImg(lookImg)?{lookImg}:{})};
  petHungerCarry=0;petAffectionCarry=0;
  try{rideRender()}catch(e){}
  try{opts.save(cp(snap()))}catch(e){}
@@ -7105,7 +7125,7 @@ function adoptPet(species,name,look){
    const vs=me.vehicles.map((v,i)=>{const h=v.type==="말",t=v.tier||0;
     if(!h){const fuel=Math.max(0,Math.min(AIR_FUEL_MAX,v.fuel||0));const segs=Array(AIR_FUEL_MAX).fill(0).map((_,j)=>`<i class="seg ${j<fuel?"on":""}"></i>`).join("");return `<article class="petcard">
       <div class="petcard-head">
-       <button type="button" class="pet-icon" data-vlook="${i}" title="외형 바꾸기" aria-label="외형 바꾸기"><img src="${lookSrc("airship",v.look,img(v.type))}" alt=""></button>
+       <button type="button" class="pet-icon" data-vlook="${i}" title="외형 바꾸기" aria-label="외형 바꾸기"><img src="${okLookImg(v.lookImg)?v.lookImg:lookSrc("airship",v.look,img(v.type))}" alt=""></button>
        <div class="pet-id"><div class="pet-name-row"><span class="pet-name">${esc(v.name)}</span><button class="pet-rename" data-rn="${i}" title="이름 변경" aria-label="이름 변경">✎</button></div><span class="pet-species">${esc(v.type)}</span></div>
       </div>
       <div class="pet-stats">
@@ -7132,8 +7152,8 @@ function adoptPet(species,name,look){
   function askName(init,cb){pop("이름 변경",`<input id="rnIn" maxlength="10" value="${esc(init)}">`,[{t:"변경",c:"",fn:()=>{const v=$("rnIn").value.trim();if(v)cb(v.slice(0,10))}},{t:"취소"}])}
   let rideTapAt=0;
   $("ride").onclick=e=>{const t=e.target.closest("button");if(!t)return;
-   if(t.dataset.vlook!=null){const v=me.vehicles[+t.dataset.vlook];if(!v)return;const air=v.type!=="말";pickLook(air?"airship":"horse",v.look||1,air?"비행선 외형 바꾸기":"말 외형 바꾸기",l=>{v.look=l;rideRender();try{opts.save(cp(snap()))}catch(e){}});return}
-   if(t.dataset.plook!=null){const p=me.pet;if(!p)return;pickLook(petLookKind(p),p.look||1,`${p.species} 외형 바꾸기`,l=>{if(!me.pet)return;me.pet.look=l;rideRender();try{opts.save(cp(snap()))}catch(e){}});return}
+   if(t.dataset.vlook!=null){const v=me.vehicles[+t.dataset.vlook];if(!v)return;const air=v.type!=="말";pickLook(air?"airship":"horse",v.look||1,air?"비행선 외형 바꾸기":"말 외형 바꾸기",(l,im)=>{if(im){v.lookImg=im;delete v.look}else{v.look=l;delete v.lookImg}rideRender();try{opts.save(cp(snap()))}catch(e){}},false,v.lookImg);return}
+   if(t.dataset.plook!=null){const p=me.pet;if(!p)return;pickLook(petLookKind(p),p.look||1,`${p.species} 외형 바꾸기`,(l,im)=>{if(!me.pet)return;if(im){me.pet.lookImg=im;delete me.pet.look}else{me.pet.look=l;delete me.pet.lookImg}rideRender();try{opts.save(cp(snap()))}catch(e){}},false,p.lookImg);return}
    // 연속 터치(더블탭) 방지: 첫 번째 터치로 마지막 각설탕을 쓰고 두 번째 터치에서 '없다' 창이 뜨던 문제 (2026-11-13)
    if(t.dataset.rn==null){const now=Date.now();if(now-rideTapAt<800)return;rideTapAt=now}if(actionLock("휴식 중에는 동행을 돌볼 수 없습니다."))return;if(!starvationActionCost())return;const p=me.pet;
    if(t.dataset.rn!=null){const o=t.dataset.rn==="pet"?p:me.vehicles[+t.dataset.rn];askName(o.name,v=>{o.name=v;rideRender()})}
@@ -8579,7 +8599,7 @@ const TITLE_STAT_LABELS=[["str","근력"],["vit","체력"],["luck","행운"],["i
 const TITLE_COUNTER_LABELS={"battle.wins":"전투 승리","battle.kills.total":"몬스터 처치","battle.bossKills.total":"보스 처치","battle.bossKills.unique.size":"보스 종류","battle.bossKills.grade.legend":"전설 보스 처치","battle.bossKills.grade.myth":"신화 보스 처치","battle.flees":"도주","battle.downs":"쓰러짐","battle.revivedByOther":"타인 소생","battle.winStreakMax":"최고 연승","explore.short.total":"주변 수색","explore.short.today":"오늘 주변 수색","explore.dungeon.total":"던전 탐사","explore.traps":"함정","explore.gathers":"채집","explore.weathers.size":"경험 날씨","explore.continents.size":"방문 대륙","explore.capitals.size":"방문 수도","gather.herb":"약초 채집","craft.total":"제작 성공","craft.fail":"제작 실패","craft.materialReturn":"재료 반환","cook.total":"요리 성공","cook.recipes.size":"요리 레시피","quests.done":"완료 의뢰","quests.dailyDone":"오늘 완료 의뢰","social.friends":"친구","social.trades":"거래","social.gifts":"선물","heal.others":"타인 치료","revive.others":"타인 소생","grave.mourns":"묘비 추모","grave.takes":"묘비 유품","books.read.size":"읽은 비급","durability.broken":"장비 파손","status.debuffs.size":"경험 상태이상","titles.count":"보유 칭호"};
 let titleState={earned:{},account:{},equipped:null,meta:{deaths:0,will:false}},titleStateKey="";
 let titleQuery="",titleFilter="all",titleCat="all",titleSelected=null;
-let guildTitleCache={leader:"길을 여는 자",member:"길드의 문",role:""};
+let guildTitleCache={leader:"길을 여는 자",member:"길드의 문",role:"",gid:null};
 let titleAccountTitles=opts.accountTitles&&typeof opts.accountTitles==="object"&&!Array.isArray(opts.accountTitles)?opts.accountTitles:{};
 let titleAccountMeta=opts.accountMeta&&typeof opts.accountMeta==="object"?{deaths:Math.max(0,+opts.accountMeta.deaths||0),will:!!opts.accountMeta.will}:{deaths:0,will:false};
 function titleLoad(){
@@ -8700,7 +8720,8 @@ function titleCheck(){
  let added=0,accAdded=false,got=[];
  for(const t of TITLE_DATA){const isAcc=TITLE_ACCOUNT_IDS.has(t.id),box=isAcc?titleState.account:titleState.earned;if(box[t.key])continue;try{if(titleCanEarn(t)){box[t.key]={at:Date.now()};added++;got.push(t);if(isAcc)accAdded=true}}catch(e){}}
  const eq=titleEquipped(),wasEq=titleState.equipped;
- if(eq&&eq.guild&&!titleGuildRoleOk(eq))titleState.equipped=null;
+ // 길드 정보가 아직 안 불러와졌으면(접속 직후) 길드 칭호를 해제하지 않는다. 미가입이 확실하거나, 현재 길드 정보를 받은 뒤에만 판정.
+ if(eq&&eq.guild&&(!me.guildId||guildTitleCache.gid===me.guildId)&&!titleGuildRoleOk(eq))titleState.equipped=null;
  if(added||titleState.equipped!==wasEq){titleSave();if(accAdded)titleSaveAccount()}
  if(got.length)titleToastAcquired(got);
  try{updateProfileTitle()}catch(e){}
@@ -8841,6 +8862,7 @@ function applyGuildTitleCache(g){
  guildTitleCache.leader=String(t.leader||"길을 여는 자").slice(0,20);
  guildTitleCache.member=String(t.member||"길드의 문").slice(0,20);
  guildTitleCache.role=g.leader===uid?"leader":(g.members&&g.members[uid]?"member":"");
+ guildTitleCache.gid=me.guildId||null;
  try{updateProfileTitle()}catch(e){}
  try{if($("v-titles")&&!$("v-titles").hidden)titleRefresh()}catch(e){}
 }
