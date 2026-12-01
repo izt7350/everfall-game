@@ -1261,6 +1261,9 @@ const firebaseApp=initializeApp(firebaseConfig),auth=getAuth(firebaseApp),realti
 // 로그인 토큰 갱신 (2026-11-12): 휴대폰이 오래 백그라운드에 있다가 돌아오면 만료된 토큰으로 쓰기가 거부되는 경우가 있어, 재시도 전에 토큰을 새로 받는다.
 const freshToken=async force=>{try{if(auth.currentUser)await auth.currentUser.getIdToken(!!force)}catch(e){}};
 const $=id=>document.getElementById(id);
+// 업로드 외형 이미지 검사: norm()(게임 밖)에서도 쓰므로 전역에 둔다.
+const LOOK_IMG_MAX=90000;
+const okLookImg=v=>typeof v==="string"&&/^data:image\/(png|webp|jpeg);base64,/.test(v)&&v.length<=LOOK_IMG_MAX;
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const fmt1=v=>{const n=+v;return isFinite(n)?Math.round(n*10)/10:null};
 const fmtRange=(a,b)=>{const x=+a||0,y=+b||0;return Math.abs(x-y)<.05?String(fmt1(x)):`${fmt1(x)}~${fmt1(y)}`};
@@ -7065,8 +7068,7 @@ const petLookKind=p=>p&&p.species==="고양이"?"cat":"dog";
 const petImgSrc=p=>p&&okLookImg(p.lookImg)?p.lookImg:p&&p.species==="고양이"?lookSrc("cat",p.look,"icons/cat.png"):lookSrc("dog",p&&p.look,"icons/dog.png");
 function pickDogLook(cur,title,cb,lock){return pickLook("dog",cur,title,cb,lock)}
 // 2026-11-28: 강아지·고양이·비행선은 [+]로 직접 이미지 업로드 가능 — 128px로 줄여 dataURL(lookImg)로 캐릭터에 저장. 기본 외형을 고르면 lookImg는 지움.
-const LOOK_CUSTOM_KINDS=["dog","cat","airship"],LOOK_IMG_MAX=90000;
-const okLookImg=v=>typeof v==="string"&&/^data:image\/(png|webp|jpeg);base64,/.test(v)&&v.length<=LOOK_IMG_MAX;
+const LOOK_CUSTOM_KINDS=["dog","cat","airship"];
 function lookImgFromFile(file){return new Promise((res,rej)=>{
  if(!file||!/^image\//.test(file.type))return rej(new Error("이미지 파일이 아닙니다."));
  const url=URL.createObjectURL(file),im=new Image();
