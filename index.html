@@ -1722,7 +1722,7 @@ async function enter(){const errEl=$("err");if(errEl)errEl.textContent="";
    }
    go("lobby");
   }else{resumeSet(false);go("create")}}
- catch(e){const errEl2=$("err");if(errEl2){errEl2.textContent="접속에 실패했어요. Firebase 데이터베이스 규칙을 확인해 주세요."}else{app(`<div class="card center"><h2>접속에 실패했어요</h2><p class="dim">Firebase 데이터베이스 규칙을 확인해 주세요.</p><button class="btn alt" id="bk">돌아가기</button></div>`);const bk=$("bk");if(bk)bk.onclick=()=>go("login")}}}
+ catch(e){console.error("login failed",e);const why=esc(String((e&&(e.code||e.message))||e||"알 수 없음").slice(0,160));const errEl2=$("err");if(errEl2){errEl2.textContent="접속에 실패했어요. 잠시 후 다시 시도해 주세요. ("+String((e&&(e.code||e.message))||e||"알 수 없음").slice(0,160)+")"}else{app(`<div class="card center"><h2>접속에 실패했어요</h2><p class="dim">잠시 후 다시 시도해 주세요.</p><p class="dim sm" style="word-break:break-all">오류: ${why}</p><button class="btn alt" id="bk">돌아가기</button></div>`);const bk=$("bk");if(bk)bk.onclick=()=>go("login")}}}
 function banned(b){app(`<div class="card center"><div class="logo">🚫</div><h2>접속이 제한된 계정입니다</h2><p>사유 : ${esc(b.reason||"없음")}</p><p class="dim sm">${fmt(b.at)}</p><button class="btn alt" id="bk">돌아가기</button></div>`);$("bk").onclick=()=>go("login")}
 
 // ---- 캐릭터 생성 ----
