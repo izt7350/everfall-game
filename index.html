@@ -8303,22 +8303,25 @@ $("explore").onclick=()=>{if(actionLock("휴식 중에는 수색할 수 없습�
  const monP0=me.cont===CASTLE?CASTLE_SEARCH_MON:.25,monCut=monP0*Math.min(1,encRed),itemP=(me.cont===CASTLE?CASTLE_SEARCH_ITEM:.6)+Math.max(0,monCut)/2; // encRed<0(조우 증가 특성)이면 빈손에서 가져감
  if(r<itemP){
   // 비전투 탐사 보상 1종류: 재료면 최대 3개, 그 외(캠핑·소모품·포션·요리·특수·귀중품·도구·장비)는 1개. 1.5% 확률로 장비 1개가 추가된다.
-  const loot=rollLoot(tier,"gather",null,areaObj),got=[];
+  const loot=rollLoot(tier,"gather",null,areaObj),got=[];let bagFull=false;
   if(loot.length){
    const n=loot[0];registerItem(n);
    const d=ITEM_BY_NAME[n];
    const materialOnly=d&&d.category==="재료";
    const qty=materialOnly?Math.min(3,loot.length):1,item=lootObj(n);
-   if(canAdd(item)){for(let i=0;i<qty;i++)addItem(item);for(let i=0;i<qty;i++)got.push(n)}
+   if(canAdd(item)){for(let i=0;i<qty;i++)addItem(item);for(let i=0;i<qty;i++)got.push(n)}else bagFull=true;
   }
   // gather 분기 장비 보너스: 1.5% (별도 판정)
   if(Math.random()<.015){
    const g=adjustGrade(rollRegionGrade(tier),"장비","gatherBonus");
    const eq=pickItem("장비",g,areaDropTag(areaObj),"gatherBonus");
-   if(eq){const item=lootObj(eq);if(canAdd(item)){addItem(item);got.push(eq)}}
+   if(eq){const item=lootObj(eq);if(canAdd(item)){addItem(item);got.push(eq)}else bagFull=true}
   }
   if(got.length){const d=ITEM_BY_NAME[got[0]];if(d)awardAction("search",d.grade==="일반"?ACTION_XP.search:ACTION_XP.rareSearch,d.grade,"search");try{titleAdd("explore.gathers");const herb=got.filter(n=>n==="약초"||n==="치유초").length;if(herb)titleAdd("gather.herb",herb)}catch(e){}}
-  modal("아이템 획득",got.length?`${esc(tally(got))}을(를) 얻었다.`:"쓸 만한 것을 찾지 못했다.")
+  // 허탕 문구는 "아무것도 없음" 하나로 통일. 소지품이 가득 차서 못 주운 경우만 따로 알린다.
+  if(got.length)modal("아이템 획득",`${esc(tally(got))}을(를) 얻었다.`);
+  else if(bagFull)modal("소지품 가득","쓸 만한 것을 찾았지만 소지품이 가득 차서 챙기지 못했다.");
+  else modal("아무것도 없음","주변을 샅샅이 뒤졌지만 쓸 만한 것은 없다.");
  }
  else if(r<itemP+monP0-monCut){const mon=rollShortMonster(tier,"short",shortEliteChance(tier));if(mon)metMonster=encounterMonster(mon,{star:tier,source:mon.role==="정예"?"fieldElite":"fieldNormal",areaObj});else modal("아무것도 없음","주변을 샅샅이 뒤졌지만 쓸 만한 것은 없다.")}
  else modal("아무것도 없음","주변을 샅샅이 뒤졌지만 쓸 만한 것은 없다.");
