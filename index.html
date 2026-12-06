@@ -5385,25 +5385,32 @@ function invAct(a,i){
   $("pb").onclick=e=>qtyClick(e,max);
  }
 }
+let rcpTab="전체";
 function recipes(focus,msg,query=""){
+ if(focus&&!msg)rcpTab="전체";
  const hit=r=>focus&&(r.out===focus||focus in r.ing),list=[...RECIPES].sort((a,b)=>hit(b)-hit(a));
  const rows=list.map((r,ri)=>{const gi=info(r.out),ok=Object.entries(r.ing).every(([k,v])=>info(k).tool?toolReady(k):count(k)>=v),rid=RECIPES.indexOf(r);
   const search=[r.out,...Object.keys(r.ing)].join(" ").toLowerCase();
   const isCookOut=gi.sub==="요리",ch=isCookOut?cookSuccessInfo(me,gi.grade):craftSuccessInfo(me,gi.grade);
-  return `<div class="rr ${hit(r)?"hi":""}" data-search="${esc(search)}"><button type="button" class="rname" data-rcp="${rid}" aria-expanded="false">${esc(r.out)}</button><button class="btn ${ok?"":"alt"} sm2" data-r="${rid}" ${ok?"":"disabled"}>만들기</button><span class="dim" style="grid-column:1/-1;font-size:12px">${Object.entries(r.ing).map(([k,v])=>`${esc(k)} ×${v} (${info(k).tool?(toolReady(k)?"사용 가능":"부서짐"):`보유 ${count(k)}`})`).join(", ")}${ch?` · <b>${isCookOut?"요리 ":""}성공률 ${fmt1(ch.pct)}%</b>`:""}</span><div class="reff" hidden><b>효과</b> ${esc(effText(r.out))}${gi.d?`<div style="margin-top:4px">${esc(gi.d)}</div>`:""}</div></div>`}).join("");
+  return `<div class="rr ${hit(r)?"hi":""}" data-search="${esc(search)}" data-cat="${esc(invCat(r.out))}"><button type="button" class="rname" data-rcp="${rid}" aria-expanded="false">${esc(r.out)}</button><button class="btn ${ok?"":"alt"} sm2" data-r="${rid}" ${ok?"":"disabled"}>만들기</button><span class="dim" style="grid-column:1/-1;font-size:12px">${Object.entries(r.ing).map(([k,v])=>`${esc(k)} ×${v} (${info(k).tool?(toolReady(k)?"사용 가능":"부서짐"):`보유 ${count(k)}`})`).join(", ")}${ch?` · <b>${isCookOut?"요리 ":""}성공률 ${fmt1(ch.pct)}%</b>`:""}</span><div class="reff" hidden><b>효과</b> ${esc(effText(r.out))}${gi.d?`<div style="margin-top:4px">${esc(gi.d)}</div>`:""}</div></div>`}).join("");
+ // 대분류 탭(소지품 탭과 같은 분류): 레시피가 있는 분류만 보여 준다.
+ const rcpCats=["전체",...[...INV_CATS,"기타"].filter(c=>RECIPES.some(r=>invCat(r.out)===c))];
+ if(!rcpCats.includes(rcpTab))rcpTab="전체";
+ const rcpTabs=`<div class="tabs invtabs rcp-tabs" role="tablist" aria-label="레시피 분류" id="rcpTabs">${rcpCats.map(c=>`<button class="tab" type="button" role="tab" aria-selected="${c===rcpTab}" data-rcat="${c}">${c}<span class="n">${c==="전체"?RECIPES.length:RECIPES.filter(r=>invCat(r.out)===c).length}</span></button>`).join("")}</div>`;
  const cc=craftSuccessInfo(me,"일반"),ck=cookSuccessInfo(me,"일반");
  const rateText=ITEM_GRADES.map(g=>`${g} ${fmt1(craftSuccessInfo(me,g).pct)}%`).join(" · ");
  const cookText=ITEM_GRADES.map(g=>`${g} ${fmt1(cookSuccessInfo(me,g).pct)}%`).join(" · ");
  const chanceLine=`<div class="dim" style="font-size:12px;line-height:18px;margin:4px 0 8px"><div>제작 성공률 · 제작 Lv ${cc.skill}${cc.job?` · 직업 +${fmt1(cc.job)}%`:""}${cc.tool?` · 도구 +${fmt1(cc.tool)}%`:""}</div><div>${rateText}</div><div>요리 성공률 · 요리 Lv ${ck.skill}${ck.tool?` · 도구 +${fmt1(ck.tool)}%`:""}</div><div>${cookText}</div><div>실패 시 재료 일부 반환</div></div>`;
- pop("레시피",`<input type="search" id="rcpSearch" class="rcp-search" aria-label="레시피 또는 재료 검색" placeholder="레시피 또는 재료 검색" value="${esc(query)}">${chanceLine}`+(msg?`<p style="color:var(--accent)">${msg}</p>`:"")+`<div id="rcpList">${rows}</div><p id="rcpEmpty" class="dim" hidden>검색 결과가 없습니다.</p>`,[{t:"닫기"}],false,true);$("pop").classList.add("x-close");
+ pop("레시피",`<input type="search" id="rcpSearch" class="rcp-search" aria-label="레시피 또는 재료 검색" placeholder="레시피 또는 재료 검색" value="${esc(query)}">${rcpTabs}${chanceLine}`+(msg?`<p style="color:var(--accent)">${msg}</p>`:"")+`<div id="rcpList">${rows}</div><p id="rcpEmpty" class="dim" hidden>검색 결과가 없습니다.</p>`,[{t:"닫기"}],false,true);$("pop").classList.add("x-close");
  const filter=()=>{const words=$("rcpSearch").value.trim().toLowerCase().split(/\s+/).filter(Boolean);let shown=0;
-  $("pb").querySelectorAll("#rcpList .rr").forEach(el=>{const text=el.dataset.search||"",match=words.every(w=>text.includes(w));el.hidden=!match;if(match)shown++});
+  $("pb").querySelectorAll("#rcpList .rr").forEach(el=>{const text=el.dataset.search||"",match=(rcpTab==="전체"||el.dataset.cat===rcpTab)&&words.every(w=>text.includes(w));el.hidden=!match;if(match)shown++});
   $("rcpEmpty").hidden=shown>0};
  $("rcpSearch").oninput=filter;filter();
  const toggleEffect=b=>{const row=b.closest(".rr"),eff=row&&row.querySelector(".reff");if(!row||!eff)return;const open=$("pb").querySelector("#rcpList .rr.open");
   if(open&&open!==row){open.classList.remove("open");const oe=open.querySelector(".reff");if(oe)oe.hidden=true;const ob=open.querySelector("[data-rcp]");if(ob)ob.setAttribute("aria-expanded","false")}
   const show=eff.hidden;eff.hidden=!show;row.classList.toggle("open",show);b.setAttribute("aria-expanded",show?"true":"false")};
- $("pb").onclick=e=>{const nb=e.target.closest("[data-rcp]");if(nb){toggleEffect(nb);return}if(actionLock("휴식 중에는 제작할 수 없습니다."))return;const b=e.target.closest("[data-r]");if(!b||b.disabled)return;const r=RECIPES[+b.dataset.r],q=$("rcpSearch").value;
+ $("pb").onclick=e=>{const tb=e.target.closest("[data-rcat]");if(tb){rcpTab=tb.dataset.rcat;$("pb").querySelectorAll("#rcpTabs .tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.rcat===rcpTab));filter();return}
+  const nb=e.target.closest("[data-rcp]");if(nb){toggleEffect(nb);return}if(actionLock("휴식 중에는 제작할 수 없습니다."))return;const b=e.target.closest("[data-r]");if(!b||b.disabled)return;const r=RECIPES[+b.dataset.r],q=$("rcpSearch").value;
   const toolUse=Object.keys(r.ing).filter(k=>info(k).tool);
   for(const k of toolUse)if(!toolReady(k)){bag();recipes(focus,`‘${k}’이(가) 필요합니다.`,q);return}
   if(!starvationActionCost())return;
