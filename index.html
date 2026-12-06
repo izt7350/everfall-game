@@ -8667,7 +8667,7 @@ function titleDisplay(t){
  if(t.guild)return titleGuildName(t.guild);
  return t.name;
 }
-function titleEquippedText(){const t=titleEquipped();return t?titleDisplay(t):""}
+function titleEquippedText(){const t=titleEquipped();if(t&&t.guild&&!titleGuildRoleOk(t))return"";return t?titleDisplay(t):""}
 function titleGuildRoleOk(t){
  if(!t||!t.guild)return true;
  if(!me.guildId)return false;
@@ -8732,8 +8732,8 @@ function titleCheck(){
  if(!me.pet)for(const k of TITLE_PET_KEYS)if(titleState.earned[k]){delete titleState.earned[k];revoked=true}
  const eq=titleEquipped(),wasEq=titleState.equipped;
  if(eq&&TITLE_PET_KEYS.includes(eq.key)&&!titleState.earned[eq.key])titleState.equipped=null;
- // 길드 정보가 아직 안 불러와졌으면(접속 직후) 길드 칭호를 해제하지 않는다. 미가입이 확실하거나, 현재 길드 정보를 받은 뒤에만 판정.
- if(eq&&eq.guild&&(!me.guildId||guildTitleCache.gid===me.guildId)&&!titleGuildRoleOk(eq))titleState.equipped=null;
+ // 길드 칭호는 자동으로 해제하지 않는다(2026-12-06). 길드 정보가 늦게 오거나 일시적으로 못 받아도 장착이 풀리던 문제 방지.
+ // 대신 현재 길드 자격이 확인될 때만 표시한다(titleEquippedText·updateProfileTitle). 미가입·자격 불일치면 안 보일 뿐 장착은 유지.
  if(added||revoked||titleState.equipped!==wasEq){titleSave();if(accAdded)titleSaveAccount()}
  if(got.length)titleToastAcquired(got);
  try{updateProfileTitle()}catch(e){}
