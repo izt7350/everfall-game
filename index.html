@@ -3872,11 +3872,11 @@ function resolveExp(partial=false,why){
  if(!partial&&box)lines.push(`<p><b>던전 보상 상자</b>를 얻었다.</p>`);
  if(segs)lines.push(`<p>몬스터 조우 ${enc}회 · 경험치 +${gain} · HP -${hpUsed} · 허기 -${hungerUsed}${mpUsed?` · 정신력 -${mpUsed}`:""}</p>`);
  if(bossDefeat)lines.push(e.kind==="dungeon"?`<p class="dim">보스에게 패배해 HP 1로 귀환했다. 던전 보상 상자는 얻지 못했다.</p>`:`<p class="dim">보스에게 패배해 HP 1로 귀환했다. 탐사 완료 보상은 얻지 못했다.</p>`);
- else if(defeated)lines.push(`<p class="dim">전투에서 패배해 간신히 귀환했다.</p>`);
+ else if(defeated)lines.push(me.downed?`<p class="dim">전투에서 패배했다.</p>`:`<p class="dim">전투에서 패배했지만 간신히 귀환했다.</p>`); // 쓰러졌으면 "귀환" 문구를 쓰지 않는다(구사일생으로 버틴 경우만 귀환)
  if(rt.escaped&&!defeated)lines.push(`<p class="dim">비상 탈출 부적이 빛나며 위험한 전투에서 벗어났다. 탐사를 멈추고 귀환했다.${rt.escapedBoss?(e.kind==="dungeon"?" 던전 보상 상자는 얻지 못했다.":" 탐사 완료 보상은 얻지 못했다."):""}</p>`);
  if(battleLogs.length){const html=battleLogs.map(b=>{const tag=b.role==="정예"?"[정예] ":b.role==="보스"?"[보스] ":"";return `<div style="margin-top:8px"><b>${esc(tag+b.name)}</b> <span class="dim">${b.rounds}턴 ${b.win?"승리":b.esc?"탈출":"패배"}</span><div class="explog-pop" style="max-height:130px">${b.log.map(t=>`<div class="explog-line">${esc(t)}</div>`).join("")}</div></div>`}).join("");lines.push(`<details style="margin-top:10px"><summary>전투 로그 보기</summary>${html}</details>`)}
  if(partial&&!segs)lines.push(`<p class="dim">30분을 채우지 못해 보상이 없다.</p>`);
- if(me.hp[0]<=1)lines.push(`<p class="dim">HP가 1까지 떨어졌다. 간신히 빠져나왔다.</p>`);
+ if(!me.downed&&!defeated&&me.hp[0]<=1)lines.push(`<p class="dim">HP가 1까지 떨어졌다. 간신히 빠져나왔다.</p>`);
  if(lost)lines.push(`<p class="dim">가방이 가득 차 ${lost}개를 놓쳤다.</p>`);
  const hpRatio=me.hp[1]>0?me.hp[0]/me.hp[1]:1,night=isNightNow();
  if(!defeated){
