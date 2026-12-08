@@ -6304,7 +6304,7 @@ async function renameGuildWhStore(idx){
   {t:"취소"}
  ]);
 }
-function guildInvRows(){
+function guildInvRows(noFilter){
  const invRows=[],im=new Map();
  me.inv.forEach((it,idx)=>{
   if(typeof it==="string"){
@@ -6321,8 +6321,17 @@ function guildInvRows(){
   const c=a.n.localeCompare(b.n,"ko");if(c)return c;
   return b.last-a.last;
  });
- const q=String(guildView.invQuery||"").trim().toLowerCase();
- return q?invRows.filter(r=>r.n.toLowerCase().includes(q)):invRows;
+ if(noFilter)return invRows;
+ const q=String(guildView.invQuery||"").trim().toLowerCase(),tab=guildView.invTab||"전체";
+ return invRows.filter(r=>(tab==="전체"||invCat(r.n)===tab)&&(!q||r.n.toLowerCase().includes(q)));
+}
+// 2026-12-08 길드 창고 화면의 '내 소지품' 분류 탭(소지품 탭과 같은 분류)
+function guildInvTabsHtml(){
+ const all=guildInvRows(true),etc=all.some(r=>invCat(r.n)==="기타");
+ if(guildView.invTab==="기타"&&!etc)guildView.invTab="전체";
+ const cur=guildView.invTab||"전체";
+ const cats=[["전체",all.length],...INV_CATS.map(c=>[c,all.filter(r=>invCat(r.n)===c).length])];if(etc)cats.push(["기타",all.filter(r=>invCat(r.n)==="기타").length]);
+ return `<div class="tabs invtabs g-invtabs" role="tablist" aria-label="내 소지품 분류" id="gInvTabs">${cats.map(([c,n])=>`<button class="tab" type="button" role="tab" aria-selected="${c===cur}" data-gitab="${c}">${c}<span class="n">${n}</span></button>`).join("")}</div>`;
 }
 function guildInvCountText(g){
  const rows=guildInvRows(),perms=g.permissions&&typeof g.permissions==="object"?g.permissions:{},minPut=perms.warehouseDeposit||GUILD_PERM_DEFAULTS.warehouseDeposit;
@@ -6375,6 +6384,7 @@ function guildWarehouseHtml(g){
  <div class="g-sec">
   <div class="g-sech">내 소지품 <span class="dim" id="gInvCount">${esc(guildInvCountText(g))}</span></div>
   <div class="g-cost" style="margin:-2px 0 6px">넣을 곳: <b>${esc(curStore?curStore.name:"창고1")}</b> · 위 창고 탭을 눌러 변경</div>
+  ${guildInvTabsHtml()}
   <div style="margin:8px 0 4px"><input type="search" class="g-search" id="gInvSearch" maxlength="20" placeholder="내 소지품 검색" autocomplete="off" value="${esc(guildView.invQuery||"")}" aria-label="길드 창고 내 소지품 검색"></div>
   <div id="gInvListWrap">${guildInvListHtml(g)}</div>
  </div>`;
@@ -6437,6 +6447,7 @@ async function refreshGuildOnline(members){
 }
 function guildClick(e){
  if(!gameAlive)return;
+ {const t=e.target.closest("[data-gitab]");if(t){guildView.invTab=t.dataset.gitab;document.querySelectorAll("#gInvTabs .tab").forEach(x=>x.setAttribute("aria-selected",x.dataset.gitab===guildView.invTab));guildInvRefresh();return}}
  const b=e.target.closest("[data-gtab],[data-gnmode],[data-gnpage],[data-gnprev],[data-gnnext],[data-gnview],[data-gncancel],[data-gnotice],[data-gpmode],[data-gppage],[data-gpprev],[data-gpnext],[data-gpview],[data-gpcancel],[data-gpost],[data-gvaultin],[data-gvaultout],[data-gwh],[data-gwhrename],[data-gwhrestore],[data-gwinfo],[data-gwinfokey],[data-giinfo],[data-giinfoidx],[data-gdep],[data-gdepi],[data-gwit],[data-gwitkey],[data-gwexpand],[data-gaccept],[data-greject],[data-gmember],[data-gkick],[data-gdetails],[data-gsettings],[data-gleave],[data-gdisband]");
  if(!b)return;const g=guildView.data;if(!g)return;
  if(b.dataset.gtab){guildView.tab=b.dataset.gtab;guildView.page=0;guildView.noticeMode="view";guildView.noticeIndex=0;guildView.noticePage=0;guildView.postMode="list";guildView.postIndex=0;guildView.postPage=0;if(guildView.tab==="warehouse"){guildView.whRecent=[];guildView.invRecent=[];guildView.whQuery="";guildView.invQuery=""}guildRender();return}
