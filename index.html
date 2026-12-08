@@ -644,6 +644,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 .ai-chip{display:inline-flex;align-items:center;height:20px;padding:0 6px;border-radius:6px;background:var(--panel2);color:var(--dim);font-size:11px;line-height:14px;font-weight:500}
 .ai-chip.accent{background:var(--accent-soft);color:var(--accent-text)}
 .ai-intro{margin-top:12px;padding:10px 12px;border-radius:8px;background:var(--panel2);font-size:13px;line-height:20px;color:var(--text);white-space:pre-wrap}
+.ai-pals{display:flex;flex-wrap:wrap;gap:10px}.ai-pal{display:flex;flex-direction:column;align-items:center;gap:4px;width:64px;font-size:12px;text-align:center}.ai-pal img{width:56px;height:56px;object-fit:cover;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}.ai-pal span{max-width:64px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ai-sec{margin:16px 0 8px;font-size:12px;line-height:18px;font-weight:500;color:var(--dim)}
 .ai-bars{display:flex;flex-direction:column;gap:10px}
 .ai-bar-head{display:flex;justify-content:space-between;gap:8px;margin-bottom:4px;font-size:12px;line-height:18px;color:var(--dim)}
@@ -1483,7 +1484,8 @@ function charInfoHtml(c,meta){
  const showReal=meta.nick&&meta.realName&&meta.realName!==meta.nick?`<span class="ai-real">${esc(meta.realName)}</span>`:"";
  const showRel=meta.rel?`<span class="ai-rel">나의 ${esc(meta.rel)}</span>`:"";
  const place=(meta.place||c.place)?esc(meta.place||c.place):([c.cont,c.area,c.sub].filter(Boolean).map(esc).join(" · ")||"-");
- const pet=c.pet?1:0,veh=Array.isArray(c.vehicles)?c.vehicles.length:0;
+ const pals=Array.isArray(c.pals)?c.pals.filter(x=>x&&typeof x=="object"):[];
+ const pet=c.pet?1:0,veh=Array.isArray(c.vehicles)?c.vehicles.length:(pals.length?pals.length:0);
  const accountRow=meta.account?`<div class="ai-row"><span>계정</span><b>${esc(meta.account)}${meta.loginId&&meta.loginId!==meta.account?` <span class="dim">@${esc(meta.loginId)}</span>`:""}</b></div>`:"";
  const admin=!!meta.admin;
  const uidRow=admin?`<div class="ai-row"><span>UID</span><b class="mono">${esc(meta.uid||"-")}</b></div>`:"";
@@ -1497,6 +1499,7 @@ function charInfoHtml(c,meta){
   ${intro}
   <div class="ai-sec">생존 수치</div><div class="ai-bars">${pbar("HP",c.hp,"var(--hp)")}${pbar("정신력",c.mp,"var(--mp)")}${pbar("허기",c.hunger,"var(--hunger)")}</div>
   ${statusChips}
+  ${pals.length?`<div class="ai-sec">동행</div><div class="ai-pals">${pals.slice(0,6).map(x=>{const src=okPalImg(x.img)?x.img:"icons/"+(String(x.k).includes("고양이")?"cat":String(x.k).includes("말")?"horse":String(x.k).includes("비행선")?"airship":"dog")+".png";return `<div class="ai-pal"><img src="${esc(src)}" alt=""><span>${esc(String(x.n||x.k||"").slice(0,16))}</span></div>`}).join("")}</div>`:""}
   <div class="ai-cols"><div><div class="ai-sec">스탯</div><div class="ai-radar">${Array.isArray(c.stats)&&c.stats.length===STATS.length?radar(c.stats,200):'<span class="dim">스탯 없음</span>'}</div></div>
    <div class="ai-meta"><div class="ai-row"><span>길드</span><b>${esc(c.guild||"무소속")}</b></div>
     <div class="ai-row"><span>위치</span><b>${place}</b></div>
@@ -1794,6 +1797,8 @@ const CREATE_TRAITS=["튼튼함","날렵함","강심장","눈썰미","손재주"
 const GOOD_TRAIT_CHANCE={"튼튼함":0.0016,"날렵함":0.0016,"강심장":0.0012,"눈썰미":0.0014,"손재주":0.0014,"상인의 촉":0.001,"행운아":0.001,"대식가":0.0008,"야생의 감각":0.0014,"인내심":0.0012,"불굴":0.001,"회복력":0.0012,"깊은 잠":0.0012,"책벌레":0.0016,"눈치 빠름":0.0014,"급소 찌르기":0.0014,"날쌘 발":0.001,"건강 체질":0.0012,"보물 사냥꾼":0.0016,"흥정꾼":0.0012,"강철 위장":0.0016,"독 내성":0.0016,"낚시꾼의 인내":0.0014,"광맥의 감":0.0014,"말 다루기":0.0012,"동물 친화":0.001,"전우애":0.0014,"함정 감지":0.0016,"짐꾼":0.0012}; // 2026-11-19: 기존 대비 2배 + 새 특성
 const BAD_TRAIT_CHANCE={"예민함":0.0016,"약골":0.002,"겁이 많음":0.0024,"느긋함":0.0014,"손이 느림":0.0016,"길치":0.0014,"소식가":0.0016,"호구":0.001,"서툰 손":0.002,"불운":0.0016,"둔감함":0.0014,"소란스러움":0.0016,"산만함":0.0016,"잔병치레":0.002,"악몽 체질":0.002,"덜렁이":0.002,"고소공포증":0.0012,"물 공포증":0.0014,"추위를 탐":0.002,"더위를 탐":0.002,"비위 약함":0.002,"외톨이":0.002,"피에 약함":0.0016}; // 2026-11-19: 기존 대비 2배 + 새 특성
 const traitDayKey=()=>new Intl.DateTimeFormat("sv",{timeZone:"Asia/Seoul"}).format(new Date());
+// 동행 이미지(프로필 공개용): 기본 아이콘 경로 또는 작은 썸네일 data URL만 허용
+const okPalImg=v=>typeof v==="string"&&(/^icons\/[A-Za-z0-9_\-]+\.png$/.test(v)||(v.length<=20000&&/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(v)));
 const okPhoto=p=>typeof p==="string"&&p.length<200000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(p);
 // DB에서 온 숫자를 화면에 넣기 전에 숫자로 강제 (보안: 저장형 XSS 방지)
 function safeNum(v,d=0){const n=Number(v);return Number.isFinite(n)?n:d}
@@ -11962,8 +11967,25 @@ setTimeout(inboxBadge,0);
 setTimeout(mailBadge,0);
 if(uid){subscribeHeals();subscribeTradeInvites();subscribeReqStatus();subscribeMail();subscribeFriendLinks();subscribeFriendReqs()}
 
+// 2026-12-08 다른 사람이 보는 캐릭터 정보에 동행(이름+이미지). 직접 올린 이미지는 64px 썸네일로 줄여서 공개(프로필 용량 절약).
+const palThumbCache=new Map();
+function palThumb(src){
+ if(palThumbCache.has(src))return palThumbCache.get(src);
+ palThumbCache.set(src,null);
+ try{const im=new Image();im.onload=()=>{try{const S=64,c=document.createElement("canvas");c.width=S;c.height=S;const x=c.getContext("2d");const r=Math.max(S/im.width,S/im.height),w=im.width*r,h=im.height*r;x.drawImage(im,(S-w)/2,(S-h)/2,w,h);let d=c.toDataURL("image/webp",.8);if(!/^data:image\/webp/.test(d))d=c.toDataURL("image/png");palThumbCache.set(src,okPalImg(d)?d:null)}catch(e){}};im.src=src}catch(e){}
+ return null;
+}
+function palImgFor(custom,builtin){if(okLookImg(custom)){const t=palThumb(custom);return t||null}return okPalImg(builtin)?builtin:null}
+function pubPals(){
+ const out=[];
+ try{
+  if(me.pet)out.push({k:me.pet.species||"강아지",n:String(me.pet.name||me.pet.species||"").slice(0,16),img:palImgFor(me.pet.lookImg,petImgSrc(me.pet))});
+  for(const v of (me.vehicles||[])){if(!v)continue;const kind=v.type==="비행선"?"airship":"horse";out.push({k:v.type||"말",n:String(v.name||v.type||"").slice(0,16),img:palImgFor(v.lookImg,lookSrc(kind,v.look,"icons/"+kind+".png"))})}
+ }catch(e){}
+ return out;
+}
 const pubProfile=()=>{
- const p={name:me.name,job:me.job,origin:me.origin,day:me.day,color:me.color,avatarColor:okColor(char.avatarColor)?char.avatarColor:null,photo:okPhoto(me.photo)?me.photo:null,hp:me.hp.slice(),mp:me.mp.slice(),hunger:me.hunger.slice(),gold:me.gold,lv:me.lv,xp:me.xp,traits:me.traits.slice(),stats:me.stats.slice(),skills:{...me.skills},equipped:cp(me.equipped),partyId:me.partyId,partyLeader:me.partyLeader,guild:me.guild,intro:me.intro,fx:(me.fx||[]).filter(f=>f&&typeof f==="object").map(f=>({id:f.id,n:f.n,label:f.label,t:f.t,exp:+f.exp||0,stacks:Math.max(1,+f.stacks||1),ef:f.ef||null,descCustom:f.descCustom})),debuffs:me.fx.filter(f=>f&&f.t==="debuff").map(f=>String(f.n||"")),debuffInfo:me.fx.filter(f=>f&&f.t==="debuff").map(f=>({n:String(f.n||""),label:f.label||f.n,remain:fxRemainMs(f)})),cont:me.cont,area:me.area,sub:me.sub,place:locText()};
+ const p={name:me.name,job:me.job,origin:me.origin,day:me.day,color:me.color,avatarColor:okColor(char.avatarColor)?char.avatarColor:null,photo:okPhoto(me.photo)?me.photo:null,hp:me.hp.slice(),mp:me.mp.slice(),hunger:me.hunger.slice(),gold:me.gold,lv:me.lv,xp:me.xp,traits:me.traits.slice(),stats:me.stats.slice(),skills:{...me.skills},equipped:cp(me.equipped),partyId:me.partyId,partyLeader:me.partyLeader,guild:me.guild,intro:me.intro,fx:(me.fx||[]).filter(f=>f&&typeof f==="object").map(f=>({id:f.id,n:f.n,label:f.label,t:f.t,exp:+f.exp||0,stacks:Math.max(1,+f.stacks||1),ef:f.ef||null,descCustom:f.descCustom})),debuffs:me.fx.filter(f=>f&&f.t==="debuff").map(f=>String(f.n||"")),debuffInfo:me.fx.filter(f=>f&&f.t==="debuff").map(f=>({n:String(f.n||""),label:f.label||f.n,remain:fxRemainMs(f)})),cont:me.cont,area:me.area,sub:me.sub,place:locText(),pals:pubPals()};
  return JSON.parse(JSON.stringify(p));
 };
 let lastProfile=JSON.stringify(pubProfile()),profileAt=0;
