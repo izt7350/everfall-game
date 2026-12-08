@@ -1076,6 +1076,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #gameRoot .title-st{font-size:11px;font-weight:700;color:var(--dim);white-space:nowrap}
 #gameRoot .title-card.got .title-st{color:var(--ok)}
 #gameRoot .title-card.equipped .title-st{color:var(--accent-text)}
+.eat-prev{margin:8px 0 0;display:grid;gap:4px}.eat-prev-row{display:grid;grid-template-columns:52px 1fr auto;align-items:baseline;gap:8px;font-size:14px}.eat-prev-row small{font-weight:400;opacity:.6}
 .look-ai-note{margin:8px 0 0;text-align:right;font-size:10.5px;line-height:1.3;opacity:.45}
 #gameRoot .title-detail{position:sticky;top:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:15px;min-height:270px}
 #gameRoot .title-dhead{display:flex;align-items:flex-start;gap:8px;flex-wrap:wrap;margin-bottom:4px}
@@ -1223,7 +1224,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 
 <div class="modal" id="pop" hidden><div class="mwrap"><button type="button" id="popX" aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 5l14 14M19 5L5 19"/></svg></button><div class="mbox" style="text-align:left;width:440px;max-width:92vw;max-height:85vh;overflow:auto"><h3 id="pt"></h3><div id="pb"></div><div id="pbtn" style="display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap"></div></div></div></div>
 <div class="modal" id="mvmodal" hidden><div class="mbox" style="width:340px;max-width:90vw"><h3 id="mvt" style="line-height:1.4"></h3><div class="modes" id="mvm"></div><p id="mvi" style="text-align:left;font-size:14px"></p><div style="display:flex;gap:8px;justify-content:center"><button class="btn alt" id="mvno">취소</button><button class="btn" id="mvgo">이동</button></div></div></div>
-<div class="modal sheet" id="rmodal" hidden><div class="mbox" style="text-align:left;width:440px"><h3>아래의 장비·도구를 수리할까? <span style="float:right;font-size:13px;font-weight:400"><b id="rg"></b></span></h3><div id="rl"></div><p id="rmsg" style="font-size:13px;color:var(--dim);min-height:1.5em;margin:8px 0"></p><div style="text-align:right"><button class="btn" id="rclose">닫기</button></div></div></div>
+<div class="modal sheet" id="rmodal" hidden><div class="mbox" style="text-align:left;width:440px"><h3>아래의 장비·도구를 수리할까? <span style="float:right;font-size:13px;font-weight:400"><b id="rg"></b></span></h3><div id="rl"></div><p id="rmsg" style="font-size:13px;color:var(--dim);min-height:1.5em;margin:8px 0"></p><div style="display:flex;justify-content:flex-end;gap:8px"><button class="btn" id="rall" hidden>모두 수리</button><button class="btn alt" id="rclose">닫기</button></div></div></div>
 <div class="modal sheet" id="cmodal" hidden><div class="mbox" style="width:340px"><h3 id="ctitle">치료할 상태이상을 선택하세요</h3><p class="dim" id="cwho" style="margin:0 0 8px"></p><div id="cl" class="cl"></div><div style="margin-top:10px"><button class="btn alt" id="cclose">취소</button></div></div></div>
 <div class="modal sheet" id="tmodal" hidden><div class="mbox" style="text-align:left;width:440px;max-height:85vh;overflow:hidden;display:flex;flex-direction:column"><h3><span id="ttitle">시장 거래</span> <span style="float:right;font-size:13px;font-weight:400">보유금 <b id="tg"></b></span></h3><div id="ttalk" class="t-talk"></div><div class="t-npc" id="tnpc" hidden><b id="tnpcName"></b><p id="tnpcLine"></p></div><div id="ttabs"><button type="button" class="ttab" data-ttab="buy" aria-selected="true">구매</button><button type="button" class="ttab" data-ttab="sell" aria-selected="false">판매</button><button type="button" class="ttab ttab-special" id="ttabSpecial" data-ttab="special" aria-selected="false" hidden>특별상점</button></div><div id="tsearchWrap" class="t-search" hidden><input type="search" id="tsearch" placeholder="판매할 아이템 검색" autocomplete="off" aria-label="판매할 아이템 검색"></div><div id="tl"></div><p id="tmsg" style="font-size:13px;color:var(--dim);min-height:1.5em;margin:8px 0"></p><div style="text-align:right"><button class="btn" id="tclose">닫기</button></div></div></div>
 <div class="modal" id="modal" hidden><div class="mbox"><h3 id="mt"></h3><p id="mb" style="white-space:pre-line"></p><button class="btn" id="mok">확인</button></div></div>
@@ -1975,7 +1976,7 @@ function lobby(){const c=acc.character;
  <div class="stack" style="margin-top:14px"><button class="btn big" id="play">게임 입장</button>
  ${me.admin?`<button class="btn alt" id="admReset" style="width:100%">캐릭터 초기화</button>`:""}
  <div class="row"><button class="btn alt" id="lo" style="flex:1">로그아웃</button></div></div></div>`);
- $("lo").onclick=async()=>{resumeSet(false);if(game){try{game.stop()}catch(e){}game=null}$("gameRoot").hidden=true;$("authRoot").hidden=false;await releaseSession();await signOut(auth);me={uid:null,name:"",admin:false};acc=null;go("login")};$("play").onclick=play;
+ $("lo").onclick=async()=>{resumeSet(false);if(game){try{game.saveNow&&game.saveNow()}catch(e){}try{game.stop()}catch(e){}game=null}$("gameRoot").hidden=true;$("authRoot").hidden=false;await releaseSession();await signOut(auth);me={uid:null,name:"",admin:false};acc=null;go("login")};$("play").onclick=play;
  if($("admReset"))$("admReset").onclick=()=>{
   admPop("캐릭터 초기화",`<p><b>${esc(c.name)}</b> 캐릭터를 초기화합니다. 계정과 아이디는 유지되지만 캐릭터 데이터는 복구할 수 없습니다.</p>`,[{t:"취소"},{t:"확인",c:"bad",fn:async()=>{try{acc.character=null;await set(ref(realtimeDB,"accounts/"+me.uid+"/character"),null);await S.delDowned(me.uid).catch(()=>{});await S.delReviveCooldown(me.uid).catch(()=>{});await S.delProfile(me.uid).catch(()=>{});clearWhisperLocal(me.uid,c.createdAt);toast("캐릭터를 초기화했습니다");go("create")}catch(e){console.warn(e);toast("초기화에 실패했습니다")}}}]);
  };
@@ -2087,7 +2088,7 @@ async function admin(){
    ${open===a.id?`<span class="rs"><input type="text" id="rs" placeholder="정지 사유" maxlength="60"><button class="btn bad sm banok" data-a="banok" data-i="${a.id}">정지 확정</button><button class="btn alt sm bancancel" data-a="bancancel" data-i="${a.id}">취소</button></span>`:""}</div>`}).join("")||`<div class="dim" style="padding:16px">회원이 없습니다.</div>`}</div>
   <div class="note">캐릭터 정보창에서 개별 HP·정신력·허기 회복과 상태이상 부여·제거가 가능합니다. 정지된 계정은 로그인 단계에서 접속이 막힙니다. 캐릭터 초기화·삭제는 되돌릴 수 없습니다.</div></div>`);
   $("bk").onclick=()=>go("login");
-  $("lg").onclick=async()=>{resumeSet(false);if(game){try{game.stop()}catch(e){}game=null}$("gameRoot").hidden=true;$("authRoot").hidden=false;await releaseSession();await signOut(auth);me={uid:null,name:"",admin:false};acc=null;go("login")};
+  $("lg").onclick=async()=>{resumeSet(false);if(game){try{game.saveNow&&game.saveNow()}catch(e){}try{game.stop()}catch(e){}game=null}$("gameRoot").hidden=true;$("authRoot").hidden=false;await releaseSession();await signOut(auth);me={uid:null,name:"",admin:false};acc=null;go("login")};
   $("rf").onclick=admin;
   $("broadcastNote").onclick=()=>openAdminNote(accs);
   $("bugList").onclick=()=>openBugReports(accs,bugs,draw);
@@ -2252,14 +2253,18 @@ let sessionUnsub=null,sessionClaimed=false,sessionKicking=false,sessionStale=fal
 // 2026-11-20 오래된 창 덮어쓰기 방지: 잠자기·백그라운드에서 깨어난 창이나 다시 연결된 창은 서버의 세션을 확인하기 전까지 캐릭터를 저장하지 않는다.
 // (다른 기기에서 이어서 플레이한 뒤, 예전 창이 깨어나며 옛 위치로 덮어쓰던 문제)
 let resumeHold=false,resumeCheckSeq=0,pageHiddenAt=0;
+// 2026-12-07 세션 확인 대기(resumeHold)·세션 미확보로 저장이 보류되면 그 저장을 기억했다가 확인이 끝나는 즉시 다시 저장한다.
+// (예전엔 보류된 저장이 그냥 버려져서, 그 직후 로그아웃하면 대지역 이동 같은 행동이 사라졌다)
+let pendingSave=null;
+const runPendingSave=()=>{const f=pendingSave;pendingSave=null;if(f)try{f()}catch(e){}};
 async function verifySessionNow(){
- if(!me||!me.uid||!sessionClaimed){resumeHold=false;return}
+ if(!me||!me.uid||!sessionClaimed){resumeHold=false;if(sessionClaimed)runPendingSave();return}
  const seq=++resumeCheckSeq;resumeHold=true;
  try{
   const v=(await get(ref(realtimeDB,"accounts/"+me.uid+"/session"))).val();
   if(seq!==resumeCheckSeq)return;
-  if(v&&v.sid&&v.sid!==SESSION_ID){sessionStale=true;endStaleSession();return}
-  resumeHold=false;
+  if(v&&v.sid&&v.sid!==SESSION_ID){sessionStale=true;pendingSave=null;endStaleSession();return}
+  resumeHold=false;runPendingSave();
  }catch(e){if(seq===resumeCheckSeq)setTimeout(()=>{if(seq===resumeCheckSeq&&resumeHold)verifySessionNow()},5000)}
 }
 document.addEventListener("visibilitychange",()=>{if(document.hidden){pageHiddenAt=Date.now();return}if(pageHiddenAt&&Date.now()-pageHiddenAt>30000)verifySessionNow();pageHiddenAt=0});
@@ -2273,7 +2278,7 @@ async function claimSession(){
   const now=Date.now();
   await set(ref(realtimeDB,"accounts/"+me.uid+"/session"),{sid:SESSION_ID,at:now});
   if(acc)acc.session={sid:SESSION_ID,at:now};
-  sessionClaimed=true;
+  sessionClaimed=true;if(!resumeHold)runPendingSave();
  }catch(e){sessionClaimed=false;return}
  if(sessionUnsub){try{sessionUnsub()}catch(e){}}
  sessionUnsub=onValue(ref(realtimeDB,"accounts/"+me.uid+"/session"),s=>{
@@ -2283,7 +2288,7 @@ async function claimSession(){
  },()=>{});
 }
 async function releaseSession(){
- sessionClaimed=false;
+ sessionClaimed=false;pendingSave=null;
  if(sessionUnsub){try{sessionUnsub()}catch(e){}sessionUnsub=null}
  if(me.uid){
   try{await runTransaction(ref(realtimeDB,"accounts/"+me.uid+"/session"),v=>v&&v.sid===SESSION_ID?null:undefined)}catch(e){}
@@ -2465,11 +2470,11 @@ function logOfflineEvent(uid,c,type,text,data){
   S.setLog(uid,cid,seq%200,entry).catch(()=>{});
  }catch(e){}
 }
-async function play(){accountHold=false;syncHold=false;
+async function play(){accountHold=false;syncHold=false;pendingSave=null;
  try{await claimSession();const fresh=await S.getAcc(me.uid);if(fresh&&fresh.character){fresh.character=norm(fresh.character);acc=fresh}}catch(e){console.warn("account refresh",e)}
  let claimRetryAt=0;
- const save=s=>{if(accountHold||syncHold||sessionStale||resumeHold)return false;if(!sessionClaimed){if(Date.now()-claimRetryAt>15000){claimRetryAt=Date.now();claimSession().catch(()=>{})}return false} // 2026-11-20 규칙상 세션을 잡은 창만 저장 가능 — 못 잡았으면 다시 시도하고 저장은 보류
-const rev=Math.max(Date.now(),(+((acc.character||{}).rev)||0)+1),data={...s,rev,by:SESSION_ID};acc.character={...acc.character,...data};const cref=ref(realtimeDB,"accounts/"+me.uid+"/character");update(cref,data).catch(async err=>{console.warn("char save",err);await freshToken(true);if(sessionStale||((acc.character||{}).rev)!==rev)return;update(cref,data).catch(e=>console.warn("char save retry",e))})};
+ const save=s=>{if(accountHold||syncHold||sessionStale)return false;if(resumeHold){pendingSave=()=>save(s);return false}if(!sessionClaimed){pendingSave=()=>save(s);if(Date.now()-claimRetryAt>15000){claimRetryAt=Date.now();claimSession().catch(()=>{})}return false} // 2026-11-20 규칙상 세션을 잡은 창만 저장 가능 — 못 잡았으면 다시 시도하고 저장은 보류
+pendingSave=null;const rev=Math.max(Date.now(),(+((acc.character||{}).rev)||0)+1),data={...s,rev,by:SESSION_ID};acc.character={...acc.character,...data};const cref=ref(realtimeDB,"accounts/"+me.uid+"/character");update(cref,data).catch(async err=>{console.warn("char save",err);await freshToken(true);if(sessionStale||((acc.character||{}).rev)!==rev)return;update(cref,data).catch(e=>console.warn("char save retry",e))})};
  const stamp=c=>{c.rev=Math.max(Date.now(),(+c.rev||0)+1);c.by=SESSION_ID;return c};
  try{let c=norm(acc.character),d=null,dOk=false;
   try{d=await S.getDowned(me.uid);dOk=true}catch(e){}
@@ -5319,7 +5324,29 @@ function invAct(a,i){
  if(me.travel)return toast("이동 중에는 소지품을 사용할 수 없습니다.");if(actionLock("휴식 중에는 소지품을 사용할 수 없습니다."))return;const x=me.inv[i];if(x==null)return;const n=nm(x),it=info(n);
  if(a==="eat"&&n==="모닥불 키트"){campfireUsePrompt(x);return}
  if(a==="eat"&&n==="비상 탈출 부적")return toast("전투 중 도주할 때 사용할 수 있다. 장기·던전 탐사에서는 위험할 때 자동으로 사용된다.");
- if(a==="eat"){const act=eatLabel(it);pop(act,`<p><b>${esc(n)}</b></p><p>효과 : ${effText(n)}</p>`,[{t:act,c:"",fn:()=>{if(!starvationActionCost())return;if(n==="소생약"&&me.downed){closePop();selfRevive();return}if(n==="해독제"&&!me.fx.some(s=>["poison","foodPoison"].includes(s.id)))return toast("해독할 상태이상이 없습니다.");const fullBefore=isFoodItem(n)&&me.hunger[1]>0&&me.hunger[0]>=me.hunger[1]*.7,f=it.fx||{},foodBonus=isFoodItem(n)?Math.max(0,traitTotal("foodBonus")+(JT().foodBonus||0)):0,mult=1+foodBonus,hpBefore=me.hp[0],ap=(a,v,pot,mp)=>{a[0]=Math.min(a[1],a[0]+(pot?potionHealVal((v||0)*mult):mp?mindHealVal((v||0)*mult):healVal((v||0)*mult)))};ap(me.hunger,f.hunger);ap(me.mp,f.mind,false,true);ap(me.hp,f.hp,isHpPotion(n));if(me.hp[0]>hpBefore)wearTool("생존 책");me.inv.splice(me.inv.indexOf(x),1);applyItemStatus(n,it);if(fullBefore&&Math.random()<.5)applyStatus("vitality",{silent:true});barsRender();try{checkVitals()}catch(e){};bag();sfx("ok");if((f.hunger||0)>0)tryGoodTrait("대식가")}},{t:"취소"}]);}
+ if(a==="eat"){const act=eatLabel(it);
+  // 2026-12-08 여러 개 한 번에 먹기/사용: 개수 선택 + HP·정신력·허기 변화 미리보기
+  const owned=me.inv.filter(y=>nm(y)===n).length,oneOnly=n==="소생약"||n==="해독제",maxQ=oneOnly?1:Math.max(1,owned);
+  const f=it.fx||{},foodBonus=isFoodItem(n)?Math.max(0,traitTotal("foodBonus")+(JT().foodBonus||0)):0,mult=1+foodBonus,hpPot=isHpPotion(n);
+  const gHunger=healVal((f.hunger||0)*mult),gMind=mindHealVal((f.mind||0)*mult),gHp=hpPot?potionHealVal((f.hp||0)*mult):healVal((f.hp||0)*mult);
+  const stats=[["허기",me.hunger,gHunger],["정신력",me.mp,gMind],["HP",me.hp,gHp]].filter(r=>r[2]>0);
+  const prevHtml=q=>{if(!stats.length)return"";
+   const rows=stats.map(([lb,b,g])=>{const cur=Math.floor(+b[0]||0),mx=Math.floor(+b[1]||0),to=Math.min(mx,cur+g*q),need=cur>=mx?0:Math.ceil((mx-cur)/g);
+    return `<div class="eat-prev-row"><span>${lb}</span><b>${cur} → ${to}<small> / ${mx}</small></b><span class="dim sm">${to>cur?"+"+(to-cur):"변화 없음"}${need>0&&q>need?` · ${need}개면 가득`:""}</span></div>`}).join("");
+   const full=stats.every(([,b,g])=>{const cur=+b[0]||0,mx=+b[1]||0;return cur>=mx||Math.ceil((mx-cur)/g)<q});
+   return rows+(full&&q>1?`<p class="dim sm" style="margin:6px 0 0">선택한 개수보다 적게 먹어도 가득 찬다. 남는 효과는 사라진다.</p>`:"")};
+  const html=`<p><b>${esc(n)}</b> <span class="dim sm">보유 ${owned}개</span></p><p>효과 : ${effText(n)}</p>${maxQ>1?qtyHtml(maxQ):""}<div class="eat-prev" id="eatPrev">${prevHtml(1)}</div>${stats.length&&foodBonus>0?`<p class="dim sm" style="margin:4px 0 0">음식 효과 보너스 +${Math.round(foodBonus*100)}% 포함</p>`:""}`;
+  pop(act,html,[{t:act,c:"",fn:()=>{const q=maxQ>1?qtyVal(maxQ):1;if(!starvationActionCost())return;if(n==="소생약"&&me.downed){closePop();selfRevive();return}if(n==="해독제"&&!me.fx.some(s=>["poison","foodPoison"].includes(s.id)))return toast("해독할 상태이상이 없습니다.");
+   let used=0;
+   for(let k=0;k<q;k++){
+    let idx=k===0?me.inv.indexOf(x):-1;if(idx<0)idx=me.inv.findIndex(y=>nm(y)===n);if(idx<0)break;
+    const fullBefore=isFoodItem(n)&&me.hunger[1]>0&&me.hunger[0]>=me.hunger[1]*.7,hpBefore=me.hp[0],ap=(a,v,pot,mp)=>{a[0]=Math.min(a[1],a[0]+(pot?potionHealVal((v||0)*mult):mp?mindHealVal((v||0)*mult):healVal((v||0)*mult)))};
+    ap(me.hunger,f.hunger);ap(me.mp,f.mind,false,true);ap(me.hp,f.hp,hpPot);if(me.hp[0]>hpBefore)wearTool("생존 책");me.inv.splice(idx,1);applyItemStatus(n,it);if(fullBefore&&Math.random()<.5)applyStatus("vitality",{silent:true});if((f.hunger||0)>0)tryGoodTrait("대식가");used++;
+    if(me.downed||me.deadPending)break;
+   }
+   barsRender();try{checkVitals()}catch(e){};bag();sfx("ok");if(used>1)toast(`${n} ${used}개를 ${act==="먹기"?"먹었다":"사용했다"}.`)}},{t:"취소"}]);
+  if(maxQ>1){const upd=()=>{const el=$("eatPrev");if(el)el.innerHTML=prevHtml(qtyVal(maxQ))};$("pb").onclick=e=>{if(e.target.closest("[data-q]")){qtyClick(e,maxQ);upd()}};$("pb").oninput=upd}
+ }
  else if(a==="read"){
   if(it.book&&it.skill&&it.skillXp){
    const pct=readTimePct(),hours=Math.max(.05,(it.readHours||READ_HOURS[it.tier]||1)*pct/100);
@@ -10862,7 +10889,21 @@ let rlist=[];
 const rcost=x=>{const it=info(x.n),rate=it.tool?1:2,mult=REPAIR_GRADE_MULT[it.grade]||1;return Math.max(1,Math.round((x.max-x.dur)*rate*mult*(JT().repair||1)*traitProduct("repair")))};
 function repairRender(){rlist=[...Object.values(me.equipped).filter(x=>x&&typeof x==="object").map(x=>[x,"착용 중"]),...me.inv.filter(x=>typeof x==="object"&&!bookUses(x.n)).map(x=>[x,"소지품"])];
  $("rg").textContent=me.gold+" G";
- $("rl").innerHTML=rlist.length?rlist.map(([x,w],i)=>`<div class="tr" style="grid-template-columns:1fr auto auto"><span>${esc(x.n)}<small>${w} · 내구도 ${fmt1(safeNum(x.dur,0))}/${safeNum(x.max,0)}${+x.dur<=0?" · 부서짐":""}</small></span><b>${rcost(x)} G</b><button class="btn" data-i="${i}" ${x.dur>=x.max?"disabled":""}>수리</button></div>`).join(""):"<p class='dim'>수리할 장비나 도구가 없다.</p>"}
+ $("rl").innerHTML=rlist.length?rlist.map(([x,w],i)=>`<div class="tr" style="grid-template-columns:1fr auto auto"><span>${esc(x.n)}<small>${w} · 내구도 ${fmt1(safeNum(x.dur,0))}/${safeNum(x.max,0)}${+x.dur<=0?" · 부서짐":""}</small></span><b>${rcost(x)} G</b><button class="btn" data-i="${i}" ${x.dur>=x.max?"disabled":""}>수리</button></div>`).join(""):"<p class='dim'>수리할 장비나 도구가 없다.</p>";
+ // 모두 수리 버튼: 수리가 필요한 것 전체 비용 표시
+ const need=rlist.filter(([x])=>x.dur<x.max),total=need.reduce((t,[x])=>t+rcost(x),0),ra=$("rall");
+ if(ra){ra.hidden=need.length<2;ra.textContent=`모두 수리 (${total} G)`;ra.classList.toggle("alt",me.gold<total)}}
+// 모두 수리: 착용 중 → 소지품 순서로, 골드가 닿는 데까지 수리한다. 굶주림 비용은 한 번만.
+$("rall").onclick=()=>{if(actionLock("휴식 중에는 수리할 수 없습니다."))return;
+ const need=rlist.filter(([x])=>x.dur<x.max);if(!need.length)return;
+ if(me.gold<Math.min(...need.map(([x])=>rcost(x)))){$("rmsg").textContent="돈이 부족하다.";return}
+ if(!starvationActionCost())return;
+ let done=0,spent=0,skip=0;
+ for(const [x] of need){const c=rcost(x);if(me.gold<c){skip++;continue}me.gold-=c;spent+=c;x.dur=x.max;done++}
+ if(done)removeStatus("defBreak",{silent:true});
+ let msg=`${done}개 수리 완료 · ${spent} G`+(skip?` · ${skip}개는 돈이 부족해 수리하지 못했다`:"");
+ try{const t=npcSay("smithy","repair");if(t){const inf=npcInfo(npcOpen);msg+=` · ${inf[1]}: “${t}”`}}catch(e){}
+ $("rmsg").textContent=msg;bag();repairRender();try{opts.save(cp(snap()))}catch(e){}};
 $("srepair").onclick=()=>{if(actionLock("휴식 중에는 수리할 수 없습니다."))return;repairRender();$("rmsg").textContent="";$("rmodal").hidden=false};
 $("rclose").onclick=()=>$("rmodal").hidden=true;
 $("rl").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;if(actionLock("휴식 중에는 수리할 수 없습니다."))return;const x=rlist[+b.dataset.i][0],c=rcost(x);
@@ -12206,7 +12247,7 @@ render();bag();renderAll();clock();
  _ids.push(setTimeout(()=>{try{applyItemRefund()}catch(e){console.warn(e)}},300));
  _ids.push(setTimeout(()=>{try{if(affectionDecay()&&npcOpen)npcRender()}catch(e){}},400));
  if(me.expedition)setTimeout(checkExpAct,400);
-return{stop(){gameAlive=false;try{const gh=$("gtabBody");if(gh){gh.innerHTML="";gh.onclick=null;gh.oninput=null;gh.onchange=null}}catch(e){};try{if(guildInviteUnsub){guildInviteUnsub();guildInviteUnsub=null}}catch(e){};try{if(_npcResize)window.removeEventListener("resize",_npcResize);_npcResize=null}catch(e){};try{if(tutActive)tutClose(false)}catch(e){};try{resetWhisperTab()}catch(e){};_ids.forEach(clearInterval);document.removeEventListener("everfall-theme",decorateNames);window.removeEventListener("resize",fitName);document.removeEventListener("visibilitychange",onExpVisible);document.removeEventListener("visibilitychange",onPresenceVisible);document.removeEventListener("visibilitychange",onGameHiddenSave);window.removeEventListener("pagehide",flushGameSave);window.removeEventListener("focus",checkExpAct);accountHold=false;syncHold=false;if(rosterUnsub)rosterUnsub();if(campfireUnsub)try{campfireUnsub()}catch(e){}if(downedUnsub)try{downedUnsub()}catch(e){};if(graveUnsub)try{graveUnsub()}catch(e){};if(myDownedUnsub)try{myDownedUnsub()}catch(e){};if(whisperPingUnsub)try{whisperPingUnsub()}catch(e){};try{stopPartyWatch()}catch(e){};if(partyProposalUnsub)try{partyProposalUnsub()}catch(e){};if(partyExpUnsub)try{partyExpUnsub()}catch(e){};if(proposalTimer){clearTimeout(proposalTimer);proposalTimer=null};Object.values(chatUnsub).forEach(f=>{if(f)try{f()}catch(e){}});if(healUnsub)try{healUnsub()}catch(e){};if(mailUnsub)try{mailUnsub()}catch(e){};mailUnsub=null;mailOpen=false;mailSelected=null;if(tradeUnsub)try{tradeUnsub()}catch(e){};if(tradeInviteUnsub)try{tradeInviteUnsub()}catch(e){};pendingInvite=null;closeTradePop();if(guildView.unsub){try{guildView.unsub()}catch(e){}guildView.unsub=null}guildView.open=false;if(guildView.profilesUnsub){try{guildView.profilesUnsub()}catch(e){}guildView.profilesUnsub=null}if(friendView.profilesUnsub){try{friendView.profilesUnsub()}catch(e){}friendView.profilesUnsub=null}if(friendView.linksUnsub){try{friendView.linksUnsub()}catch(e){}friendView.linksUnsub=null}if(friendView.reqsUnsub){try{friendView.reqsUnsub()}catch(e){}friendView.reqsUnsub=null}friendView.open=false;if(presenceRef)update(presenceRef,{off:true}).catch(()=>{})}};
+return{saveNow(){try{if(uid&&!me.deadPending)opts.save(cp(snap()))}catch(e){}},stop(){gameAlive=false;try{const gh=$("gtabBody");if(gh){gh.innerHTML="";gh.onclick=null;gh.oninput=null;gh.onchange=null}}catch(e){};try{if(guildInviteUnsub){guildInviteUnsub();guildInviteUnsub=null}}catch(e){};try{if(_npcResize)window.removeEventListener("resize",_npcResize);_npcResize=null}catch(e){};try{if(tutActive)tutClose(false)}catch(e){};try{resetWhisperTab()}catch(e){};_ids.forEach(clearInterval);document.removeEventListener("everfall-theme",decorateNames);window.removeEventListener("resize",fitName);document.removeEventListener("visibilitychange",onExpVisible);document.removeEventListener("visibilitychange",onPresenceVisible);document.removeEventListener("visibilitychange",onGameHiddenSave);window.removeEventListener("pagehide",flushGameSave);window.removeEventListener("focus",checkExpAct);accountHold=false;syncHold=false;if(rosterUnsub)rosterUnsub();if(campfireUnsub)try{campfireUnsub()}catch(e){}if(downedUnsub)try{downedUnsub()}catch(e){};if(graveUnsub)try{graveUnsub()}catch(e){};if(myDownedUnsub)try{myDownedUnsub()}catch(e){};if(whisperPingUnsub)try{whisperPingUnsub()}catch(e){};try{stopPartyWatch()}catch(e){};if(partyProposalUnsub)try{partyProposalUnsub()}catch(e){};if(partyExpUnsub)try{partyExpUnsub()}catch(e){};if(proposalTimer){clearTimeout(proposalTimer);proposalTimer=null};Object.values(chatUnsub).forEach(f=>{if(f)try{f()}catch(e){}});if(healUnsub)try{healUnsub()}catch(e){};if(mailUnsub)try{mailUnsub()}catch(e){};mailUnsub=null;mailOpen=false;mailSelected=null;if(tradeUnsub)try{tradeUnsub()}catch(e){};if(tradeInviteUnsub)try{tradeInviteUnsub()}catch(e){};pendingInvite=null;closeTradePop();if(guildView.unsub){try{guildView.unsub()}catch(e){}guildView.unsub=null}guildView.open=false;if(guildView.profilesUnsub){try{guildView.profilesUnsub()}catch(e){}guildView.profilesUnsub=null}if(friendView.profilesUnsub){try{friendView.profilesUnsub()}catch(e){}friendView.profilesUnsub=null}if(friendView.linksUnsub){try{friendView.linksUnsub()}catch(e){}friendView.linksUnsub=null}if(friendView.reqsUnsub){try{friendView.reqsUnsub()}catch(e){}friendView.reqsUnsub=null}friendView.open=false;if(presenceRef)update(presenceRef,{off:true}).catch(()=>{})}};
 
 
 }
