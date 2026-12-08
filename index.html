@@ -836,6 +836,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #gameRoot .g-postxt{display:block;font-size:13px;line-height:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #gameRoot .g-empty{padding:14px 0;text-align:center;font-size:12px;color:var(--dim)}
 #gameRoot .g-list{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+#gameRoot .g-whlog-row{display:grid;grid-template-columns:auto auto auto 1fr;gap:4px 8px;align-items:baseline;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}#gameRoot .g-whlog-time{font-size:11px;color:var(--dim);white-space:nowrap}#gameRoot .g-whlog-who{font-weight:600;white-space:nowrap}#gameRoot .g-whlog-act{font-size:12px;white-space:nowrap;color:var(--accent)}#gameRoot .g-whlog-act.in{color:var(--buff,#2f8f5b)}#gameRoot .g-whlog-items{min-width:0;word-break:keep-all}@media(max-width:640px){#gameRoot .g-whlog-row{grid-template-columns:auto auto 1fr}#gameRoot .g-whlog-items{grid-column:1/-1}}
 #gameRoot .g-boardlist{gap:0;margin-top:0}
 #gameRoot .g-cell{display:flex;flex-direction:column;gap:6px}
 #gameRoot .g-row{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--panel2)}
@@ -1076,6 +1077,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #gameRoot .title-st{font-size:11px;font-weight:700;color:var(--dim);white-space:nowrap}
 #gameRoot .title-card.got .title-st{color:var(--ok)}
 #gameRoot .title-card.equipped .title-st{color:var(--accent-text)}
+#pop .rcp-wh{display:flex!important;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:8px 0 4px;cursor:pointer;width:auto}#pop .rcp-wh input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:16px!important;height:16px!important;min-width:0;flex:0 0 16px;margin:2px 0 0;padding:0;border:0;accent-color:var(--accent)}#pop .rcp-wh>span{flex:1;min-width:0}
 .eat-prev{margin:8px 0 0;display:grid;gap:4px}.eat-prev-row{display:grid;grid-template-columns:52px 1fr auto;align-items:baseline;gap:8px;font-size:14px}.eat-prev-row small{font-weight:400;opacity:.6}
 .look-ai-note{margin:8px 0 0;text-align:right;font-size:10.5px;line-height:1.3;opacity:.45}
 #gameRoot .title-detail{position:sticky;top:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);padding:15px;min-height:270px}
@@ -1178,11 +1180,11 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
    </div>
    <div class="explore" id="guild" hidden><div><b>길드</b><span>길드를 만들거나 가입하고, 길드 게시판을 확인한다.<em id="guildstat"></em></span></div><div style="display:flex;gap:6px;flex-wrap:wrap" id="guildBtns"></div></div>
    <div class="explore">
-    <div><b>주변 수색</b><span>주변을 수색한다. 하루 60회까지 가능하다. 매일 오전 6시에 초기화된다.<em id="explorest"></em></span></div>
+    <div><b>주변 수색</b><span>주변을 수색한다. 낚시·채광과 합쳐 하루 60회까지 가능하다. 매일 오전 6시에 초기화된다.<em id="explorest"></em></span></div>
     <button class="btn" id="explore">수색하기</button>
    </div>
-   <div class="explore" id="fishing" hidden><div><b>낚시</b><span>부유식 부두·부서진 해변에서 낚싯대가 필요하다.<em id="fishstat"></em></span></div><button class="btn" id="fishBtn">낚시하기</button></div>
-   <div class="explore" id="mining" hidden><div><b>채광</b><span>철광의 구덩이에서 곡괭이가 필요하다.<em id="minestat"></em></span></div><button class="btn" id="mineBtn">채광하기</button></div>
+   <div class="explore" id="fishing" hidden><div><b>낚시</b><span>부유식 부두·부서진 해변에서 낚싯대가 필요하다. 수색 횟수를 1회 쓴다.<em id="fishstat"></em></span></div><button class="btn" id="fishBtn">낚시하기</button></div>
+   <div class="explore" id="mining" hidden><div><b>채광</b><span>철광의 구덩이에서 곡괭이가 필요하다. 수색 횟수를 1회 쓴다.<em id="minestat"></em></span></div><button class="btn" id="mineBtn">채광하기</button></div>
    <div class="explore expedition" id="longexp">
     <div><b>장기 탐사</b><span>시간이 길수록 고급 아이템 확률이 오른다.</span><span class="exp-hint">완료하면 장기 탐사에서만 얻을 수 있는 특별한 아이템을 획득할 수 있다.</span><span class="exp-hint exp-warn">주변이 어두워지면 더욱 위험해진다.</span></div>
     <button class="btn" id="longgo">시작</button>
@@ -2356,6 +2358,7 @@ function norm(c){const a=(v,d)=>Array.isArray(v)?v:d,pr=(v,d)=>Array.isArray(v)&
  o.lastExplore=isFinite(+c.lastExplore)?+c.lastExplore:0;
  o.exploreDay=typeof c.exploreDay==="string"?c.exploreDay:"";
  o.exploreCount=Math.max(0,Math.floor(+c.exploreCount||0));
+ o.gatherCount=Math.max(0,Math.floor(+c.gatherCount||0));
  o.npcGiftDay=typeof c.npcGiftDay==="string"?c.npcGiftDay:"";
  o.whTabs=Array.isArray(c.whTabs)?c.whTabs.filter(w=>w&&w.uid).slice(0,20).map(w=>({uid:String(w.uid),name:String(w.name||"플레이어").slice(0,24)})):[]; // 2026-11-22 귓속말 탭 목록(기기 간 유지)
  o.bookReads=c.bookReads&&typeof c.bookReads==="object"&&!Array.isArray(c.bookReads)?Object.fromEntries(Object.entries(c.bookReads).map(([k,v])=>[k,Math.max(0,Math.floor(+v||0))])):null;
@@ -3050,7 +3053,7 @@ const me={name:char.name,origin:char.origin,day,job:char.job,cont:char.cont||cha
  expedition:char.expedition&&isFinite(+char.expedition.end)?{...char.expedition}:null,
  lastExplore:isFinite(+char.lastExplore)?+char.lastExplore:0,
  exploreDay:typeof char.exploreDay==="string"?char.exploreDay:"",
- exploreCount:Math.max(0,Math.floor(+char.exploreCount||0)),
+ exploreCount:Math.max(0,Math.floor(+char.exploreCount||0)),gatherCount:Math.max(0,Math.floor(+char.gatherCount||0)),
  npcGiftDay:typeof char.npcGiftDay==="string"?char.npcGiftDay:"",whTabs:Array.isArray(char.whTabs)?char.whTabs.filter(w=>w&&w.uid).slice(0,20).map(w=>({uid:String(w.uid),name:String(w.name||"플레이어").slice(0,24)})):[],bookReads:char.bookReads&&typeof char.bookReads==="object"&&!Array.isArray(char.bookReads)?{...char.bookReads}:null,npcGifts:char.npcGifts&&typeof char.npcGifts==="object"&&!Array.isArray(char.npcGifts)?{...char.npcGifts}:{},
  hungerAt:isFinite(+char.hungerAt)?+char.hungerAt:Date.now(),
  downed:opts.downed!==undefined?opts.downed:(char.downed&&typeof char.downed==="object"&&isFinite(+char.downed.until)?{...char.downed}:null),deadPending:false,
@@ -5413,26 +5416,60 @@ function invAct(a,i){
  }
 }
 let rcpTab="전체";
+// 2026-12-08 레시피: '창고의 물건 사용하기' — 길드 창고(쌓이는 재료만)를 내 소지품과 합쳐 재료로 쓴다. 도구는 내 소지품만.
+let rcpUseWh=false,rcpWh=null,rcpWhBusy=false;
+async function rcpLoadWh(){
+ const gid=me.guildId;if(!gid){rcpWh={at:Date.now(),err:"길드에 가입되어 있지 않다"};return}
+ rcpWh={...(rcpWh||{}),loading:true};
+ try{
+  const [ld,mb,pm,wh]=await Promise.all(["leader","members/"+uid,"permissions","warehouse"].map(k=>get(ref(realtimeDB,"guilds/"+gid+"/"+k)).then(x=>x.val())));
+  const g={leader:ld,members:mb?{[uid]:mb}:{},permissions:pm||{}},counts={};
+  for(const st of normalizeGuildWhStores(wh||{}).stores)for(const x of st.items)if(stackItem(x)){const n=nm(x);counts[n]=(counts[n]||0)+1}
+  rcpWh={at:Date.now(),gid,canTake:!!mb&&guildPerm(g,"warehouseWithdraw"),counts};
+ }catch(e){console.warn("rcp wh",e);rcpWh={at:Date.now(),err:"창고 정보를 불러오지 못했다"}}
+}
+const rcpWhN=k=>rcpUseWh&&rcpWh&&!rcpWh.loading&&rcpWh.canTake&&rcpWh.gid===me.guildId?Math.max(0,+(rcpWh.counts||{})[k]||0):0;
+async function rcpTakeFromWh(short){
+ const gid=me.guildId;let taken=[],ok=false;
+ const res=await runTransaction(ref(realtimeDB,"guilds/"+gid+"/warehouse"),w=>{
+  taken=[];ok=false;
+  if(w==null)return null; // 로컬에 아직 없음 → 서버 값으로 다시 실행된다(서버도 비어 있으면 아무것도 안 바뀜)
+  if(typeof w!=="object")return;
+  const n=normalizeGuildWhStores(w),stores=n.stores.map(st=>({name:st.name,items:[...st.items]}));
+  for(const [k,need] of short){let left=need;
+   for(let si=stores.length-1;si>=0&&left>0;si--){const it=stores[si].items;for(let j=it.length-1;j>=0&&left>0;j--)if(nm(it[j])===k&&stackItem(it[j])){taken.push(cp(it[j]));it.splice(j,1);left--}}
+   if(left>0)return; // 부족하면 취소
+  }
+  ok=true;
+  const out={...w,stores,level:Math.max(+w.level||0,stores.length-1)};if(n.dropLegacy)out.items=null;
+  return JSON.parse(JSON.stringify(out));
+ });
+ return res&&res.committed&&ok?taken:null;
+}
 function recipes(focus,msg,query=""){
+ if(rcpUseWh&&(!rcpWh||(!rcpWh.loading&&Date.now()-(rcpWh.at||0)>15000))){rcpLoadWh().then(()=>{if($("rcpList"))recipes(focus,msg,$("rcpSearch")?$("rcpSearch").value:query)})}
  if(focus&&!msg)rcpTab="전체";
  const hit=r=>focus&&(r.out===focus||focus in r.ing),list=[...RECIPES].sort((a,b)=>hit(b)-hit(a));
- const rows=list.map((r,ri)=>{const gi=info(r.out),ok=Object.entries(r.ing).every(([k,v])=>info(k).tool?toolReady(k):count(k)>=v),rid=RECIPES.indexOf(r);
+ const rows=list.map((r,ri)=>{const gi=info(r.out),ok=Object.entries(r.ing).every(([k,v])=>info(k).tool?toolReady(k):count(k)+rcpWhN(k)>=v),rid=RECIPES.indexOf(r);
   const search=[r.out,...Object.keys(r.ing)].join(" ").toLowerCase();
   const isCookOut=gi.sub==="요리",ch=isCookOut?cookSuccessInfo(me,gi.grade):craftSuccessInfo(me,gi.grade);
-  return `<div class="rr ${hit(r)?"hi":""}" data-search="${esc(search)}" data-cat="${esc(invCat(r.out))}"><button type="button" class="rname" data-rcp="${rid}" aria-expanded="false">${esc(r.out)}</button><button class="btn ${ok?"":"alt"} sm2" data-r="${rid}" ${ok?"":"disabled"}>만들기</button><span class="dim" style="grid-column:1/-1;font-size:12px">${Object.entries(r.ing).map(([k,v])=>`${esc(k)} ×${v} (${info(k).tool?(toolReady(k)?"사용 가능":"부서짐"):`보유 ${count(k)}`})`).join(", ")}${ch?` · <b>${isCookOut?"요리 ":""}성공률 ${fmt1(ch.pct)}%</b>`:""}</span><div class="reff" hidden><b>효과</b> ${esc(effText(r.out))}${gi.d?`<div style="margin-top:4px">${esc(gi.d)}</div>`:""}</div></div>`}).join("");
+  return `<div class="rr ${hit(r)?"hi":""}" data-search="${esc(search)}" data-cat="${esc(invCat(r.out))}"><button type="button" class="rname" data-rcp="${rid}" aria-expanded="false">${esc(r.out)}</button><button class="btn ${ok?"":"alt"} sm2" data-r="${rid}" ${ok?"":"disabled"}>만들기</button><span class="dim" style="grid-column:1/-1;font-size:12px">${Object.entries(r.ing).map(([k,v])=>`${esc(k)} ×${v} (${info(k).tool?(toolReady(k)?"사용 가능":"부서짐"):`보유 ${count(k)}${rcpWhN(k)?` + 창고 ${rcpWhN(k)}`:""}`})`).join(", ")}${ch?` · <b>${isCookOut?"요리 ":""}성공률 ${fmt1(ch.pct)}%</b>`:""}</span><div class="reff" hidden><b>효과</b> ${esc(effText(r.out))}${gi.d?`<div style="margin-top:4px">${esc(gi.d)}</div>`:""}</div></div>`}).join("");
  // 대분류 탭(소지품 탭과 같은 분류): 레시피가 있는 분류만 보여 준다.
  const rcpCats=["전체",...[...INV_CATS,"기타"].filter(c=>RECIPES.some(r=>invCat(r.out)===c))];
  if(!rcpCats.includes(rcpTab))rcpTab="전체";
  const rcpTabs=`<div class="tabs invtabs rcp-tabs" role="tablist" aria-label="레시피 분류" id="rcpTabs">${rcpCats.map(c=>`<button class="tab" type="button" role="tab" aria-selected="${c===rcpTab}" data-rcat="${c}">${c}<span class="n">${c==="전체"?RECIPES.length:RECIPES.filter(r=>invCat(r.out)===c).length}</span></button>`).join("")}</div>`;
+ const whSt=!me.guildId?"길드 가입 필요":!rcpUseWh?"":!rcpWh||rcpWh.loading?"불러오는 중…":rcpWh.err?rcpWh.err:!rcpWh.canTake?"창고에서 꺼낼 권한이 없다":"내 소지품을 먼저 쓰고, 모자란 만큼 길드 창고에서 꺼낸다";
+ const rcpWhLine=`<label class="rcp-wh"><input type="checkbox" id="rcpWh" ${rcpUseWh?"checked":""} ${me.guildId?"":"disabled"}><span><b>창고의 물건 사용하기</b>${whSt?` <span class="dim sm">· ${esc(whSt)}</span>`:""}</span></label>`;
  const cc=craftSuccessInfo(me,"일반"),ck=cookSuccessInfo(me,"일반");
  const rateText=ITEM_GRADES.map(g=>`${g} ${fmt1(craftSuccessInfo(me,g).pct)}%`).join(" · ");
  const cookText=ITEM_GRADES.map(g=>`${g} ${fmt1(cookSuccessInfo(me,g).pct)}%`).join(" · ");
  const chanceLine=`<div class="dim" style="font-size:12px;line-height:18px;margin:4px 0 8px"><div>제작 성공률 · 제작 Lv ${cc.skill}${cc.job?` · 직업 +${fmt1(cc.job)}%`:""}${cc.tool?` · 도구 +${fmt1(cc.tool)}%`:""}</div><div>${rateText}</div><div>요리 성공률 · 요리 Lv ${ck.skill}${ck.tool?` · 도구 +${fmt1(ck.tool)}%`:""}</div><div>${cookText}</div><div>실패 시 재료 일부 반환</div></div>`;
- pop("레시피",`<input type="search" id="rcpSearch" class="rcp-search" aria-label="레시피 또는 재료 검색" placeholder="레시피 또는 재료 검색" value="${esc(query)}">${rcpTabs}${chanceLine}`+(msg?`<p style="color:var(--accent)">${msg}</p>`:"")+`<div id="rcpList">${rows}</div><p id="rcpEmpty" class="dim" hidden>검색 결과가 없습니다.</p>`,[{t:"닫기"}],false,true);$("pop").classList.add("x-close");
+ pop("레시피",`<input type="search" id="rcpSearch" class="rcp-search" aria-label="레시피 또는 재료 검색" placeholder="레시피 또는 재료 검색" value="${esc(query)}">${rcpTabs}${rcpWhLine}${chanceLine}`+(msg?`<p style="color:var(--accent)">${msg}</p>`:"")+`<div id="rcpList">${rows}</div><p id="rcpEmpty" class="dim" hidden>검색 결과가 없습니다.</p>`,[{t:"닫기"}],false,true);$("pop").classList.add("x-close");
  const filter=()=>{const words=$("rcpSearch").value.trim().toLowerCase().split(/\s+/).filter(Boolean);let shown=0;
   $("pb").querySelectorAll("#rcpList .rr").forEach(el=>{const text=el.dataset.search||"",match=(rcpTab==="전체"||el.dataset.cat===rcpTab)&&words.every(w=>text.includes(w));el.hidden=!match;if(match)shown++});
   $("rcpEmpty").hidden=shown>0};
  $("rcpSearch").oninput=filter;filter();
+ $("pb").onchange=e=>{if(e.target.id!=="rcpWh")return;rcpUseWh=e.target.checked;const q=$("rcpSearch").value;if(rcpUseWh){rcpWh={...(rcpWh||{}),loading:true};recipes(focus,null,q);rcpLoadWh().then(()=>{if($("rcpList"))recipes(focus,null,$("rcpSearch")?$("rcpSearch").value:q)})}else recipes(focus,null,q)};
  const toggleEffect=b=>{const row=b.closest(".rr"),eff=row&&row.querySelector(".reff");if(!row||!eff)return;const open=$("pb").querySelector("#rcpList .rr.open");
   if(open&&open!==row){open.classList.remove("open");const oe=open.querySelector(".reff");if(oe)oe.hidden=true;const ob=open.querySelector("[data-rcp]");if(ob)ob.setAttribute("aria-expanded","false")}
   const show=eff.hidden;eff.hidden=!show;row.classList.toggle("open",show);b.setAttribute("aria-expanded",show?"true":"false")};
@@ -5440,11 +5477,16 @@ function recipes(focus,msg,query=""){
   const nb=e.target.closest("[data-rcp]");if(nb){toggleEffect(nb);return}if(actionLock("휴식 중에는 제작할 수 없습니다."))return;const b=e.target.closest("[data-r]");if(!b||b.disabled)return;const r=RECIPES[+b.dataset.r],q=$("rcpSearch").value;
   const toolUse=Object.keys(r.ing).filter(k=>info(k).tool);
   for(const k of toolUse)if(!toolReady(k)){bag();recipes(focus,`‘${k}’이(가) 필요합니다.`,q);return}
-  if(!starvationActionCost())return;
   const ri=info(r.out),isCook=ri.sub==="요리";
   const t=ri.t,out=lootObj(r.out);
-  const used=[];Object.entries(r.ing).forEach(([k,v])=>{if(info(k).tool)return;for(let j=0;j<v;j++){const ix=me.inv.findIndex(y=>nm(y)===k);used.push(me.inv.splice(ix,1)[0])}});
-  if(!canAdd(out)){me.inv.push(...used);bag();recipes(focus,"소지품 칸이 부족해서 만들 수 없다.",q);return}
+  const short=Object.entries(r.ing).filter(([k])=>!info(k).tool).map(([k,v])=>[k,Math.max(0,v-count(k))]).filter(([,n])=>n>0);
+  if(short.length&&!(rcpUseWh&&rcpWh&&rcpWh.canTake)){bag();recipes(focus,"재료가 부족하다.",q);return}
+  if(short.length&&rcpWhBusy)return toast("처리 중입니다. 잠시만 기다려 주세요.");
+  if(!starvationActionCost())return;
+  // 내 소지품에서 먼저(가진 만큼) 꺼낸다
+  const own=[];Object.entries(r.ing).forEach(([k,v])=>{if(info(k).tool)return;const c=Math.min(v,count(k));for(let j=0;j<c;j++){const ix=me.inv.findIndex(y=>nm(y)===k);own.push(me.inv.splice(ix,1)[0])}});
+  if(!canAdd(out)){me.inv.push(...own);bag();recipes(focus,"소지품 칸이 부족해서 만들 수 없다.",q);return}
+  const finishCraft=used=>{
   const cc=isCook?cookSuccessInfo(me,ri.grade):craftSuccessInfo(me,ri.grade),success=Math.random()*100<cc.pct;
   const returnChance=Math.max(0,Math.min(1,(isCook?0:traitTotal("craftSave"))+(cc.skill>=10?Math.min(30,10+2*(cc.skill-10))/100:0)));
   if(isCook)wearTools(["요리 책"]);else wearTools(["제작 도구","제작 책","포션 제작 도구"]);
@@ -5470,7 +5512,18 @@ function recipes(focus,msg,query=""){
   if(ri.grade&&ITEM_GRADES.indexOf(ri.grade)>=ITEM_GRADES.indexOf("희귀"))tryGoodTrait("손재주");
   itemReason(`${isCook?"요리":"제작"} 성공 · ${r.out}`);
   toast(`‘${r.out}’ ${isCook?"요리":"제작"} 성공!`);
-  sfx("ok");bag();recipes(focus,`‘${esc(r.out)}’을(를) 만들었다.`,q)}}
+  sfx("ok");bag();recipes(focus,`‘${esc(r.out)}’을(를) 만들었다.${fromWh?` (길드 창고 재료 ${fromWh}개 사용)`:""}`,q)};
+  let fromWh=0;
+  if(!short.length){finishCraft(own);return}
+  rcpWhBusy=true;
+  rcpTakeFromWh(short).then(got=>{
+   if(!got){me.inv.push(...own);bag();rcpWh=null;recipes(focus,"길드 창고의 재료가 부족하거나 바뀌어서 만들지 못했다.",q);return}
+   fromWh=got.length;
+   guildWhLog(me.guildId,"craft",tally(got.map(nm)),`${r.out} 제작`);
+   try{for(const x of got){const n=nm(x);if(rcpWh&&rcpWh.counts)rcpWh.counts[n]=Math.max(0,(rcpWh.counts[n]||0)-1)}}catch(e){}
+   finishCraft([...own,...got]);try{opts.save(cp(snap()))}catch(e){}
+  }).catch(e=>{console.warn("rcp wh take",e);me.inv.push(...own);bag();recipes(focus,"길드 창고에서 재료를 꺼내지 못했다.",q)}).finally(()=>{rcpWhBusy=false});
+ }}
 $("v-inv").onclick=e=>{const t=e.target;let b;
  if(b=t.closest("#invTabs .tab")){if(b.dataset.cat&&b.dataset.cat!==invTab){invTab=b.dataset.cat;invRefreshTabs();invRefreshList()}return}
  if(b=t.closest("[data-a]"))invAct(b.dataset.a,+b.dataset.i);
@@ -5978,10 +6031,12 @@ function guildRender(){
   <button class="g-tab" role="tab" aria-selected="${tab==="board"}" data-gtab="board">길드 게시판</button>
   <button class="g-tab" role="tab" aria-selected="${tab==="warehouse"}" data-gtab="warehouse">길드 창고</button>
   ${canManage?`<button class="g-tab" role="tab" aria-selected="${tab==="manage"}" data-gtab="manage">길드 관리</button>`:""}
+  <button class="g-tab" role="tab" aria-selected="${tab==="whlog"}" data-gtab="whlog">창고 기록</button>
  </div>`;
  let body="";
  if(guildView.tab==="warehouse")body=guildWarehouseHtml(g);
  else if(guildView.tab==="manage"&&canManage)body=guildManageHtml(g);
+ else if(guildView.tab==="whlog")body=guildWhLogHtml(g);
  else body=guildBoardHtml(g);
  gHost().innerHTML=chips+tabs+body;
  gHost().onclick=guildClick;
@@ -6179,7 +6234,7 @@ function migrateGuildWarehouseRefund(gid,g){
   if(r.stores)next.stores=r.stores;if(r.items)next.items=r.items;
   return JSON.parse(JSON.stringify(next));
  }).then(res=>{
-  if(res.committed&&done){const t=Object.entries(done.list).map(([n,q])=>n+" ×"+q).join(", ");toast(`길드 창고의 삭제된 아이템(${t})을 길드 자금 ${done.gold.toLocaleString()} G로 환불했습니다.`)}
+  if(res.committed&&done){const t=Object.entries(done.list).map(([n,q])=>n+" ×"+q).join(", ");guildWhLog(gid,"refund",`+${done.gold.toLocaleString()} G`,t);toast(`길드 창고의 삭제된 아이템(${t})을 길드 자금 ${done.gold.toLocaleString()} G로 환불했습니다.`)}
  }).catch(e=>console.warn("guild warehouse refund",e)).finally(()=>setTimeout(()=>guildRefundBusy.delete(gid),5000));
 }
 function migrateGuildWarehouseStores(gid,g){
@@ -6288,7 +6343,7 @@ function guildInvRefresh(){
 }
 function guildWarehouseHtml(g){
  const wh=g.warehouse&&typeof g.warehouse==="object"?g.warehouse:{};
- const canExpand=count("단단한 나무")>=2&&count("고철")>=3&&count("노끈")>=2;
+ const exNeed=guildExpandNeed(g),canExpand=exNeed.every(r=>r.mine+r.wh>=r.c);
  const stores=guildWhStores(g),si=guildWhStoreIndex(stores),curStore=stores[si]||stores[0];
  const canIn=guildPerm(g,"vaultDeposit"),canOut=guildPerm(g,"vaultWithdraw");
  const perms=g.permissions&&typeof g.permissions==="object"?g.permissions:{};
@@ -6310,7 +6365,7 @@ function guildWarehouseHtml(g){
   <div class="g-sech">길드 창고 <span class="dim" id="gWhCount">${esc(guildWhCountText(g))}</span></div>
   <div style="margin:8px 0 4px"><input type="search" class="g-search" id="gWhSearch" maxlength="20" placeholder="창고 아이템 검색" autocomplete="off" value="${esc(guildView.whQuery||"")}" aria-label="길드 창고 아이템 검색"></div>
   <div id="gWhListWrap">${guildWhListHtml(g)}</div>
-  <div class="g-nav"><span class="g-cost">창고 증설 · 단단한 나무 2 · 고철 3 · 노끈 2</span><button class="sm2" data-gwexpand ${canExpand?"":"disabled"}>창고 증설</button></div>
+  <div class="g-nav"><span class="g-cost">창고 증설 · ${exNeed.map(r=>`${esc(r.n)} ${r.c}<small class="dim">(${r.mine}${r.wh?`+창고 ${r.wh}`:""})</small>`).join(" · ")}</span><button class="sm2" data-gwexpand ${canExpand?"":"disabled"}>창고 증설</button></div>
  </div>
  <div class="g-sec">
   <div class="g-sech">내 소지품 <span class="dim" id="gInvCount">${esc(guildInvCountText(g))}</span></div>
@@ -6434,6 +6489,26 @@ async function guildWritePost(){
 }
 // 2026-11-20: 쓰러진(또는 사망 대기) 상태에서는 길드 창고·금고를 쓸 수 없다.
 function guildDownBlock(what){if(me.downed||me.deadPending){toast(`쓰러진 상태에서는 길드 ${what}를 이용할 수 없습니다.`);return true}return false}
+// ---- 길드 창고 기록 (2026-12-08) ----
+// guilds/{gid}/warehouse/log/{pushId} = {at,uid,name,act,items,note?}. warehouse 아래라 길드원이면 쓸 수 있고(규칙 변경 불필요), 길드원 모두 볼 수 있다.
+// 창고 전체를 쓰는 트랜잭션들은 {...w}로 다른 키를 보존하므로 log도 유지된다. 최근 GUILD_WH_LOG_MAX개만 남긴다.
+const GUILD_WH_LOG_MAX=200,GUILD_WH_LOG_ACT={in:"넣음",out:"꺼냄",craft:"제작 재료로 사용",expand:"창고 증설 재료로 사용",goldIn:"금고 입금",goldOut:"금고 출금",refund:"삭제 아이템 환불"};
+function guildWhLog(gid,act,items,note){
+ if(!gid||!items)return;
+ const e={at:Date.now(),uid,name:String(me.name||"").slice(0,16),act,items:String(items).slice(0,200)};
+ if(note)e.note=String(note).slice(0,60);
+ push(ref(realtimeDB,"guilds/"+gid+"/warehouse/log"),e).catch(err=>console.warn("wh log",err));
+}
+let guildWhLogPruneAt=0;
+function guildWhLogHtml(g){
+ const raw=g&&g.warehouse&&g.warehouse.log&&typeof g.warehouse.log==="object"?g.warehouse.log:{};
+ const list=Object.entries(raw).filter(([,e])=>e&&typeof e==="object").sort((a,b)=>(+b[1].at||0)-(+a[1].at||0));
+ // 오래된 기록 정리(길드원 누구나, 1분에 한 번)
+ if(list.length>GUILD_WH_LOG_MAX&&Date.now()-guildWhLogPruneAt>60000&&guildView.gid){guildWhLogPruneAt=Date.now();const del={};list.slice(GUILD_WH_LOG_MAX).forEach(([k])=>del[k]=null);update(ref(realtimeDB,"guilds/"+guildView.gid+"/warehouse/log"),del).catch(()=>{})}
+ const rows=list.slice(0,GUILD_WH_LOG_MAX).map(([,e])=>{const act=GUILD_WH_LOG_ACT[e.act]||esc(String(e.act||""));const cls=e.act==="in"||e.act==="goldIn"||e.act==="refund"?"in":"out";
+  return `<div class="g-whlog-row"><span class="g-whlog-time">${esc(fmt(+e.at||0))}</span><span class="g-whlog-who">${esc(String(e.name||"?"))}</span><span class="g-whlog-act ${cls}">${act}</span><span class="g-whlog-items">${esc(String(e.items||""))}${e.note?` <span class="dim">· ${esc(String(e.note))}</span>`:""}</span></div>`}).join("");
+ return `<div class="g-whlog"><p class="dim sm" style="margin:8px 0">길드 창고의 물건과 금고 골드가 들어오고 나간 기록입니다. 최근 ${GUILD_WH_LOG_MAX}개까지 남습니다.</p>${rows||`<div class="g-empty">아직 기록이 없습니다.</div>`}</div>`;
+}
 async function guildDeposit(name){
  if(guildDownBlock("창고"))return;
  if(!name||!guildView.data)return;
@@ -6471,6 +6546,7 @@ async function depositGuildItems(name,qty){
   if(guildView.open)try{guildRender()}catch(e){}
   try{opts.save(cp(snap()))}catch(e){}
   const moved=removed.length||added;
+  guildWhLog(guildView.gid,"in",`${name} ×${moved}`);
   toast(moved<n?`${name} ×${moved}만 창고에 넣었습니다. ${n-moved}개는 소지품에 남았습니다.`:`${name} ×${moved}을(를) 창고에 넣었습니다.`);
  }finally{guildDepositBusy=false}
 }
@@ -6508,6 +6584,7 @@ async function depositGuildItem(idx){
   bag();
   if(guildView.open)try{guildRender()}catch(e){}
   try{opts.save(cp(snap()))}catch(e){}
+  guildWhLog(guildView.gid,"in",whKeyLabel(item));
   toast(`${name}을(를) 창고에 넣었습니다.`);
  }finally{guildDepositBusy=false}
 }
@@ -6566,6 +6643,7 @@ async function withdrawGuildItems(key,qty,label){
   bag();
   if(guildView.open)try{guildRender()}catch(e){}
   try{opts.save(cp(snap()))}catch(e){}
+  guildWhLog(gid,"out",`${label||nm(out[0])} ×${out.length}`);
   toast(fit<n?`${label||key} ×${out.length}만 꺼냈습니다. ${n-out.length}개는 창고에 남았습니다.`:`${label||key} ×${out.length}을(를) 꺼냈습니다.`);
  }finally{guildWithdrawBusy=false}
 }
@@ -6617,6 +6695,7 @@ async function guildVaultIn(){
  bag();
  if(guildView.open)try{guildRender()}catch(e){}
  try{opts.save(cp(snap()))}catch(e){}
+ guildWhLog(guildView.gid,"goldIn",`${amt.toLocaleString()} G`,newGold!=null?`잔액 ${newGold.toLocaleString()} G`:"");
  toast(`${amt} G를 길드 금고에 입금했습니다.`);
 }
 async function guildVaultOut(){
@@ -6633,6 +6712,7 @@ async function guildVaultOut(){
  bag();
  if(guildView.open)try{guildRender()}catch(e){}
  try{opts.save(cp(snap()))}catch(e){}
+ guildWhLog(guildView.gid,"goldOut",`${amt.toLocaleString()} G`,newGold!=null?`잔액 ${newGold.toLocaleString()} G`:"");
  toast(`${amt} G를 길드 금고에서 출금했습니다.`);
 }
 function parseGuildAmount(){
@@ -6643,35 +6723,50 @@ function parseGuildAmount(){
  if(!isFinite(n)||n<=0){toast("금액을 입력해 주세요.");return 0}
  return n;
 }
+// 2026-12-08 창고 증설 재료: 내 소지품 우선, 모자란 만큼 길드 창고(쌓이는 재료)에서 충당. 창고 사용은 '창고 물건 빼기' 권한이 있을 때만.
+const GUILD_EXPAND_NEED=[["단단한 나무",2],["고철",3],["노끈",2]];
+function guildExpandNeed(g){
+ const perm=!!g&&guildPerm(g,"warehouseWithdraw"),cnt={};
+ if(perm)for(const st of guildWhStores(g))for(const x of st.items)if(stackItem(x)){const n=nm(x);cnt[n]=(cnt[n]||0)+1}
+ return GUILD_EXPAND_NEED.map(([n,c])=>{const mine=Math.min(c,count(n));return {n,c,mine:count(n),wh:perm?Math.min(Math.max(0,c-mine),cnt[n]||0):0}});
+}
 async function guildExpand(){
  if(!guildView.data)return;
- const need=[["단단한 나무",2],["고철",3],["노끈",2]];
- if(!need.every(([n,c])=>count(n)>=c))return toast("재료가 부족합니다. 단단한 나무 2 · 고철 3 · 노끈 2");
- const gid=guildView.gid;let nextStores=null,full=false;
+ const need=GUILD_EXPAND_NEED,exNeed=guildExpandNeed(guildView.data);
+ if(!exNeed.every(r=>r.mine+r.wh>=r.c))return toast(`재료가 부족합니다. ${need.map(([n,c])=>`${n} ${c}`).join(" · ")}${guildPerm(guildView.data,"warehouseWithdraw")?" (창고 포함)":""}`);
+ const short=need.map(([n,c])=>[n,Math.max(0,c-count(n))]).filter(([,k])=>k>0);
+ const gid=guildView.gid;let nextStores=null,full=false,lack=false,fromWh=0,whNames=[];
  try{
   const res=await runTransaction(ref(realtimeDB,"guilds/"+gid+"/warehouse"),w=>{
    if(w==null||typeof w!=="object")return; // 서버에 창고가 없으면 만들지 않는다
    const n=normalizeGuildWhStores(w),stores=n.stores;
    full=stores.length>=20;if(full)return;
+   lack=false;fromWh=0;whNames=[];
    const base={...w};
    if(!base.backup&&guildWhItemCount(stores)>0)base.backup={at:Date.now(),level:+w.level||0,stores:w.stores||null,items:w.items||null};
-   nextStores=[...stores,{name:`창고${stores.length+1}`,items:[]}];
+   const work=stores.map(st=>({name:st.name,items:[...st.items]}));
+   for(const [n,k] of short){let left=k;
+    for(let si=work.length-1;si>=0&&left>0;si--){const it=work[si].items;for(let j=it.length-1;j>=0&&left>0;j--)if(nm(it[j])===n&&stackItem(it[j])){it.splice(j,1);left--;fromWh++;whNames.push(n)}}
+    if(left>0){lack=true;return}
+   }
+   nextStores=[...work,{name:`창고${work.length+1}`,items:[]}];
    // items가 없으면 undefined가 들어가 Firebase가 쓰기를 거부했다(증설 실패 원인). undefined 키를 빼고 쓴다. (2026-11-19)
    const out={...base,stores:nextStores,level:stores.length};
    if(n.dropLegacy)out.items=null;
    return JSON.parse(JSON.stringify(out));
   });
-  if(!res.committed)return toast(full?"창고는 최대 20개까지 증설할 수 있습니다.":"창고 증설에 실패했습니다.");
+  if(!res.committed)return toast(full?"창고는 최대 20개까지 증설할 수 있습니다.":lack?"길드 창고의 재료가 부족해 증설하지 못했습니다.":"창고 증설에 실패했습니다.");
   const v=res.snapshot&&res.snapshot.val();
   if(v)nextStores=normalizeGuildWhStores(v).stores;
  }catch(e){console.warn("guild expand",e);return toast("창고 증설에 실패했습니다. 잠시 후 다시 시도해 주세요.")}
  if(!nextStores||!nextStores.length)return toast("창고 증설에 실패했습니다.");
- for(const [n,c] of need)for(let k=0;k<c;k++){const i=me.inv.findIndex(x=>nm(x)===n);if(i>=0)me.inv.splice(i,1)}
+ for(const [n,c] of need){const mine=Math.min(c,count(n));for(let k=0;k<mine;k++){const i=me.inv.findIndex(x=>nm(x)===n);if(i>=0)me.inv.splice(i,1)}}
  if(guildView.data){const gd=guildView.data;gd.warehouse=gd.warehouse&&typeof gd.warehouse==="object"?gd.warehouse:{};gd.warehouse.stores=nextStores;gd.warehouse.level=Math.max(0,nextStores.length-1);guildView.page=nextStores.length-1}
  bag();
  if(guildView.open)try{guildRender()}catch(e){}
  try{opts.save(cp(snap()))}catch(e){}
- toast("길드 창고를 증설했습니다.");
+ if(whNames.length)guildWhLog(gid,"expand",tally(whNames));
+ toast(fromWh?`길드 창고를 증설했습니다. (창고 재료 ${fromWh}개 사용)`:"길드 창고를 증설했습니다.");
 }
 async function guildAccept(appUid){
  const g=guildView.data;if(!g)return;
@@ -7168,6 +7263,7 @@ function adoptPet(species,name,look,lookImg){
       </div>
       <div class="pet-stats">
        <div class="pet-stat"><span>연료</span><span class="fuelbar">${segs}</span><span class="pet-num">${fuel}/${AIR_FUEL_MAX}</span></div>
+       <div class="pet-row"><span>마력석</span><b>${count("마력석")}</b></div>
        <div class="pet-row"><span>마법 개조석</span><b>${count("마법 개조석")}</b></div>
        <div class="pet-row"><span>개조 ${t}/3</span><b>${t>=3?"최대":"개조 가능"}</b></div>
       </div>
@@ -8304,10 +8400,11 @@ const EXPLORE_DAILY_LIMIT=60,EXPLORE_COOLDOWN=10000;
 const exploreDayKey=()=>new Intl.DateTimeFormat("sv",{timeZone:"Asia/Seoul"}).format(new Date(Date.now()-6*3600000));
 function exploreUsed(){
  const k=exploreDayKey();
- if(me.exploreDay!==k){me.exploreDay=k;me.exploreCount=0}
- return Math.max(0,Math.min(EXPLORE_DAILY_LIMIT,Math.floor(+me.exploreCount||0)));
+ if(me.exploreDay!==k){me.exploreDay=k;me.exploreCount=0;me.gatherCount=0}
+ // 2026-12-08 낚시·채광도 주변 수색 하루 한도를 함께 쓴다(gatherCount). exploreCount는 수색만(칭호용).
+ return Math.max(0,Math.min(EXPLORE_DAILY_LIMIT,Math.floor(+me.exploreCount||0)+Math.floor(+me.gatherCount||0)));
 }
-$("explore").onclick=()=>{if(actionLock("휴식 중에는 수색할 수 없습니다."))return;const used=exploreUsed();if(used>=EXPLORE_DAILY_LIMIT)return toast(`오늘의 주변 수색 한도를 모두 사용했습니다. (${EXPLORE_DAILY_LIMIT}/${EXPLORE_DAILY_LIMIT})`);const left=EXPLORE_COOLDOWN-(Date.now()-(me.lastExplore||0));if(left>0)return toast(`수색 쿨타임 ${Math.ceil(left/1000)}초`);if(!starvationActionCost())return;me.lastExplore=Date.now();me.exploreDay=exploreDayKey();me.exploreCount=used+1;spendHunger(1);if(me.hunger[0]<=0){checkVitals();return}if(!me.pet&&Date.now()>=(+me.petAdoptLockUntil||0)&&Math.random()<.005){showPetDiscovery();return}let metMonster=false;try{titleTrackExplore()}catch(e){};const tier=battleStars(),areaObj=(()=>{try{return AR(me.area)}catch(e){return null}})(),r=Math.random(),encRed=Math.min(.8,calcStats(me).encounterRed);
+$("explore").onclick=()=>{if(actionLock("휴식 중에는 수색할 수 없습니다."))return;const used=exploreUsed();if(used>=EXPLORE_DAILY_LIMIT)return toast(`오늘의 주변 수색 한도를 모두 사용했습니다. (${EXPLORE_DAILY_LIMIT}/${EXPLORE_DAILY_LIMIT})`);const left=EXPLORE_COOLDOWN-(Date.now()-(me.lastExplore||0));if(left>0)return toast(`수색 쿨타임 ${Math.ceil(left/1000)}초`);if(!starvationActionCost())return;me.lastExplore=Date.now();me.exploreDay=exploreDayKey();me.exploreCount=(Math.floor(+me.exploreCount||0))+1;spendHunger(1);if(me.hunger[0]<=0){checkVitals();return}if(!me.pet&&Date.now()>=(+me.petAdoptLockUntil||0)&&Math.random()<.005){showPetDiscovery();return}let metMonster=false;try{titleTrackExplore()}catch(e){};const tier=battleStars(),areaObj=(()=>{try{return AR(me.area)}catch(e){return null}})(),r=Math.random(),encRed=Math.min(.8,calcStats(me).encounterRed);
  // 함정도 아이템 획득·전투처럼 탐사 결과 중 하나로 출력한다.
  const trapChance=.05*(1-Math.min(.8,traitTotal("trapRed")));
  wearTools(["낡은 지도서","은신 도구"]);
@@ -8382,8 +8479,9 @@ function fishAction(){
  if(!FISHING_SPOTS.includes(me.area))return toast("부유식 부두나 부서진 해변에서만 낚시할 수 있습니다.");
  if(!hasRod())return toast("사용 가능한 낚싯대가 필요합니다.");
  if(gatherBusy())return toast("지금은 낚시할 수 없습니다.");
+ if(exploreUsed()>=EXPLORE_DAILY_LIMIT)return toast(`오늘의 수색 한도(낚시·채광 포함)를 모두 사용했습니다. (${EXPLORE_DAILY_LIMIT}/${EXPLORE_DAILY_LIMIT})`);
  const now=Date.now();if(now-fishAt<GATHER_CD)return toast(`조금 기다려 주세요. ${Math.ceil((GATHER_CD-(now-fishAt))/1000)}초`);
- if(!starvationActionCost())return;fishAt=now;
+ if(!starvationActionCost())return;fishAt=now;me.gatherCount=(Math.floor(+me.gatherCount||0))+1;
  // 낚시 결과 (2026-11-19 개편): 허탕 15% · 해초 7% · 잡동사니 10%(낡은 천·낡은 장화·부러진 낚싯바늘·쓰레기 각 2.5%) · 생선 1/2/3마리 38/16/11.5% · 마력석 2.5%
  const r=Math.random();let loot=[],grade="일반",miss=false;
  if(r<.15)miss=true;
@@ -8422,8 +8520,9 @@ function mineAction(){
  if(me.area!=="mine")return toast("철광의 구덩이에서만 채광할 수 있습니다.");
  if(!hasPick())return toast("사용 가능한 곡괭이가 필요합니다.");
  if(gatherBusy())return toast("지금은 채광할 수 없습니다.");
+ if(exploreUsed()>=EXPLORE_DAILY_LIMIT)return toast(`오늘의 수색 한도(낚시·채광 포함)를 모두 사용했습니다. (${EXPLORE_DAILY_LIMIT}/${EXPLORE_DAILY_LIMIT})`);
  const now=Date.now();if(now-mineAt<GATHER_CD)return toast(`조금 기다려 주세요. ${Math.ceil((GATHER_CD-(now-mineAt))/1000)}초`);
- if(!starvationActionCost())return;mineAt=now;
+ if(!starvationActionCost())return;mineAt=now;me.gatherCount=(Math.floor(+me.gatherCount||0))+1;
  // 채광 결과 (2026-11-19 개편): 허탕 12% · 돌멩이 13% · 철광석 22% · 철광석×2 11% · 구리 주괴 14% · 푸른 철광석 10% · 은광석 7% · 마력석 6% · 미스릴 조각 4% · 별철 1%
  const r=Math.random();let loot=[],grade="일반",miss=false;
  if(r<.12)miss=true;
@@ -8456,10 +8555,10 @@ function updateGatherButtons(busy){
  const f=$("fishing"),m=$("mining");
  if(f)f.hidden=!fishingNow;if(m)m.hidden=!miningNow;
  const fl=Math.max(0,GATHER_CD-(Date.now()-fishAt)),ml=Math.max(0,GATHER_CD-(Date.now()-mineAt));
- if($("fishBtn"))$("fishBtn").disabled=!!busy||!rod||fl>0;
- if($("mineBtn"))$("mineBtn").disabled=!!busy||!pick||ml>0;
- if($("fishstat"))$("fishstat").textContent=!fishingNow?"":!rod?" · 낚싯대 필요":fl>0?` · ${Math.ceil(fl/1000)}초 후`:"";
- if($("minestat"))$("minestat").textContent=!miningNow?"":!pick?" · 곡괭이 필요":ml>0?` · ${Math.ceil(ml/1000)}초 후`:"";
+ if($("fishBtn"))$("fishBtn").disabled=!!busy||!rod||fl>0||exploreUsed()>=EXPLORE_DAILY_LIMIT;
+ if($("mineBtn"))$("mineBtn").disabled=!!busy||!pick||ml>0||exploreUsed()>=EXPLORE_DAILY_LIMIT;
+ if($("fishstat"))$("fishstat").textContent=!fishingNow?"":!rod?" · 낚싯대 필요":exploreUsed()>=EXPLORE_DAILY_LIMIT?" · 오늘 한도 소진":fl>0?` · ${Math.ceil(fl/1000)}초 후`:"";
+ if($("minestat"))$("minestat").textContent=!miningNow?"":!pick?" · 곡괭이 필요":exploreUsed()>=EXPLORE_DAILY_LIMIT?" · 오늘 한도 소진":ml>0?` · ${Math.ceil(ml/1000)}초 후`:"";
 }
 $("fishBtn").onclick=fishAction;
 $("mineBtn").onclick=mineAction;
@@ -11872,7 +11971,7 @@ if(uid){const p=pubProfile();p.at=Date.now();profileAt=Date.now();S.setProfile(u
 T(()=>{if(!uid)return;const p=pubProfile(),j=JSON.stringify(p);if(j!==lastProfile||Date.now()-profileAt>60000){lastProfile=j;profileAt=Date.now();p.at=profileAt;S.setProfile(uid,p).catch(()=>{})}},3000);
 T(itemLogTick,2000);setTimeout(itemLogTick,0);
 function savePartyBattleSeen(){try{opts.save(cp(snap()))}catch(e){}}
-const snap=()=>({cont:me.cont,area:me.area,sub:me.sub,gold:me.gold,items:me.inv,equipped:me.equipped,vehicles:me.vehicles,pet:me.pet,petAdoptLockUntil:me.petAdoptLockUntil,ground:me.ground,blocked:me.blocked,fx:me.fx,hp:me.hp,mp:me.mp,hunger:me.hunger,travel:me.travel,color:me.color,traits:me.traits,lastTraitDay:me.lastTraitDay,rest:me.rest,read:me.read,downed:me.downed,stats:me.stats,skills:me.skills,lv:me.lv,xp:me.xp,skillXp:me.skillXp,statPts:me.statPts,skillPts:me.skillPts,crafted:me.crafted,codexItems:me.codexItems||{},codexMonsters:me.codexMonsters||{},titles:titleSafeTitles(),speedPotionGrant:me.speedPotionGrant,dunBoxGrant1:!!me.dunBoxGrant1,speedPotionGrant2:!!me.speedPotionGrant2,mpGrant50:!!me.mpGrant50,partyBattleSeen:me.partyBattleSeen||"",itemLogSeq:me.itemLogSeq||0,pendingRun:me.pendingRun||null,proposalMissedId:me.proposalMissedId||null,rideSeen:me.rideSeen||"",inbox:me.inbox||[],outReqs:me.outReqs||[],friends:me.friends||{},party:me.party,partyId:me.partyId,partyLeader:me.partyLeader,lastExplore:me.lastExplore,exploreDay:me.exploreDay,npcGiftDay:me.npcGiftDay||"",whTabs:me.whTabs||[],npcGifts:me.npcGifts||{},bookReads:me.bookReads||null,exploreCount:me.exploreCount,hungerAt:me.hungerAt,guild:me.guild,intro:me.intro,expedition:me.expedition,logSeq:me.logSeq,expLogs:me.expLogs,expMeta:me.expMeta,expArchive:me.expArchive,walkDay:me.walkDay,walkMin:me.walkMin,walkRolls:me.walkRolls,potionGrant:me.potionGrant,potionGrant20:me.potionGrant20,mpAt:me.mpAt,mpCarry:me.mpCarry,potionLock:me.potionLock,itemLock:me.itemLock,guildId:me.guildId,photo:me.photo,mageTraitMagic5:me.mageTraitMagic5,priestTraitHeal5:me.priestTraitHeal5,gmTestWeapons:me.gmTestWeapons,tutorialSeen:!!me.tutorialSeen,affection:me.affection||{},specialBought:me.specialBought||{day:"",list:[]},affDecayDay:typeof me.affDecayDay==="number"?me.affDecayDay:null,badgeGiven:me.badgeGiven||{},quests:me.quests||{active:[],done:{}},p2pTalk:me.p2pTalk||{day:"",n:0},lastRestAt:me.lastRestAt||0,panicCureAt:me.panicCureAt||0,expChain:me.expChain||{n:0,lastEnd:0}});
+const snap=()=>({cont:me.cont,area:me.area,sub:me.sub,gold:me.gold,items:me.inv,equipped:me.equipped,vehicles:me.vehicles,pet:me.pet,petAdoptLockUntil:me.petAdoptLockUntil,ground:me.ground,blocked:me.blocked,fx:me.fx,hp:me.hp,mp:me.mp,hunger:me.hunger,travel:me.travel,color:me.color,traits:me.traits,lastTraitDay:me.lastTraitDay,rest:me.rest,read:me.read,downed:me.downed,stats:me.stats,skills:me.skills,lv:me.lv,xp:me.xp,skillXp:me.skillXp,statPts:me.statPts,skillPts:me.skillPts,crafted:me.crafted,codexItems:me.codexItems||{},codexMonsters:me.codexMonsters||{},titles:titleSafeTitles(),speedPotionGrant:me.speedPotionGrant,dunBoxGrant1:!!me.dunBoxGrant1,speedPotionGrant2:!!me.speedPotionGrant2,mpGrant50:!!me.mpGrant50,partyBattleSeen:me.partyBattleSeen||"",itemLogSeq:me.itemLogSeq||0,pendingRun:me.pendingRun||null,proposalMissedId:me.proposalMissedId||null,rideSeen:me.rideSeen||"",inbox:me.inbox||[],outReqs:me.outReqs||[],friends:me.friends||{},party:me.party,partyId:me.partyId,partyLeader:me.partyLeader,lastExplore:me.lastExplore,exploreDay:me.exploreDay,npcGiftDay:me.npcGiftDay||"",whTabs:me.whTabs||[],npcGifts:me.npcGifts||{},bookReads:me.bookReads||null,exploreCount:me.exploreCount,gatherCount:me.gatherCount,hungerAt:me.hungerAt,guild:me.guild,intro:me.intro,expedition:me.expedition,logSeq:me.logSeq,expLogs:me.expLogs,expMeta:me.expMeta,expArchive:me.expArchive,walkDay:me.walkDay,walkMin:me.walkMin,walkRolls:me.walkRolls,potionGrant:me.potionGrant,potionGrant20:me.potionGrant20,mpAt:me.mpAt,mpCarry:me.mpCarry,potionLock:me.potionLock,itemLock:me.itemLock,guildId:me.guildId,photo:me.photo,mageTraitMagic5:me.mageTraitMagic5,priestTraitHeal5:me.priestTraitHeal5,gmTestWeapons:me.gmTestWeapons,tutorialSeen:!!me.tutorialSeen,affection:me.affection||{},specialBought:me.specialBought||{day:"",list:[]},affDecayDay:typeof me.affDecayDay==="number"?me.affDecayDay:null,badgeGiven:me.badgeGiven||{},quests:me.quests||{active:[],done:{}},p2pTalk:me.p2pTalk||{day:"",n:0},lastRestAt:me.lastRestAt||0,panicCureAt:me.panicCureAt||0,expChain:me.expChain||{n:0,lastEnd:0}});
 // 기존 캐릭터 1회 지급: 이동속도 증가 포션 20개
 const SPEED_POTION_GRANT_CUTOFF=Date.parse("2026-11-07T23:59:59+09:00");
 if(!me.speedPotionGrant&&(+char.createdAt||0)<SPEED_POTION_GRANT_CUTOFF){
