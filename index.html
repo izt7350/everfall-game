@@ -3620,7 +3620,7 @@ function expSharedApply(e,ctx,ev){
  rt.dmg+=Math.max(0,before-me.hp[0]);
  if(partyWin&&(selfAlive||ev.boss)){
   if(!selfAlive)me.hp[0]=1; // 보스전에서 쓰러졌지만 파티가 이김 → HP 1
-  const xp=Math.max(1,Math.floor(+(mon.xp||40)||0));rt.gain+=xp;gainPlayerXP(xp);
+  const xp=Math.max(1,Math.floor((+(mon.xp||40)||0)*((ev.source==="dungeonNormal"||ev.source==="dungeonElite")?DUNGEON_BATTLE_XP_MUL:1)));rt.gain+=xp;gainPlayerXP(xp);
   try{questKill(mon,tier,ev.source)}catch(err){}
   const sx=Math.max(1,(mon.killSkillXp||Math.ceil((mon.xp||40)/5))+(mon.finisherXp||20));
   let sk="melee";try{const st=calcStats(me);sk=["melee","ranged","magic"].sort((x,y)=>(st[y+"Atk"]||0)-(st[x+"Atk"]||0))[0]}catch(err){}
@@ -3702,7 +3702,7 @@ function expRunBattle(e,ctx,mon,source,isBoss,at){
  if(win&&(isBoss||mon.role==="보스")){const hits=(res.log||[]).filter(t=>/공격!/.test(String(t)));const last=hits[hits.length-1];if(last&&/치명타/.test(String(last)))rt.critBoss=true}
  rt.dmg+=Math.max(0,before-party[0].hp);
  if(win){
-  const xp=Math.max(1,Math.floor(+(mon.xp||40)||0));rt.gain+=xp;gainPlayerXP(xp);
+  const xp=Math.max(1,Math.floor((+(mon.xp||40)||0)*(e.kind==="dungeon"&&!(isBoss||mon.role==="보스")?DUNGEON_BATTLE_XP_MUL:1)));rt.gain+=xp;gainPlayerXP(xp);
   try{questKill(mon,tier,source)}catch(err){}
   const self=res.party[0],sx=Math.max(1,(mon.killSkillXp||Math.ceil((mon.xp||40)/5))+(mon.finisherXp||20));
   gainSkillXP(self.skill||"melee",sx);rt.sxp+=sx;
@@ -3739,7 +3739,7 @@ function expAdvance(upTo,live){
  let changed=!!ctx;
  while(rt.segDone<segsDue){
   rt.segDone++;changed=true;
-  if(!rt.defeated&&!rt.escaped&&Math.random()<C().cfg.find)expAddLoot(rt,rollLoot(C().tier,"gather",null,C().areaObj,null,C().mercN),`${C().cfg.label} 채집`);
+  // 2026-12-09 탐사 중 채집 제거(던전·장기 모두). 보상은 전투 전리품·보스·완료 보상만.
   spendHunger(2);
   const mp=e.kind==="dungeon"?1:(rt.segDone%2===0?2:0);
   if(mp)spendMp(Math.min(+me.mp[0]||0,mp));
@@ -4513,8 +4513,9 @@ function rollLoot(star,source,monsterGrade=null,areaObj=null,minutes=null,mercN=
  }
  const slots=source==="fieldNormal"?(Math.random()<.70?1+(rnd()<.10?1:0):0)
   :source==="fieldElite"?1+(rnd()<.30?1:0)
-  :source==="dungeonNormal"?(Math.random()<.80?1+(rnd()<.20?1:0):0)
-  :source==="dungeonElite"?1+(rnd()<.50?1:0)
+  // 2026-12-09 던전 전투 전리품 절반 이하로(일반 0.96→0.42개, 정예 1.5→0.65개), 대신 경험치 DUNGEON_BATTLE_XP_MUL배
+  :source==="dungeonNormal"?(Math.random()<.35?1+(rnd()<.20?1:0):0)
+  :source==="dungeonElite"?(Math.random()<.50?1+(rnd()<.30?1:0):0)
   :source==="gather"?1+(rnd()<.20?1:0):1;
  let count=slots;
  if(source==="gather"){const gb=Math.max(0,traitTotal("gather"));count+=Math.floor(gb);if(rnd()<(gb%1))count++}
@@ -7942,6 +7943,8 @@ let expBalV=2;
 // 2026-11-21: 방어력 상향 후 장기 ★9~12를 던전 생존율 +17%p에 맞춰 완화(1 미만 = 몬스터 약화): ★9 69% / ★10 89% / ★11 67% / ★12 52%. ★10은 ★9·★11보다 쉬워지지 않게 던전 2.28→2.44, 장기 .423→.499(던전 약 51% / 장기 약 69%).
 // 2026-11-21: ★8→★9 급락 완화 — ★9 조우 1.3배 제거(★1~8만), 3h 목표 던전 ★9 66 / ★10 58, 장기 ★9 80 / ★10 75 / ★11 68. ★13~15는 ★12와 같음. 던전은 그대로.
 // 던전은 같은 ★ 장기 탐사보다 생존율 약 17%p 낮게(15~20%p).
+// 2026-12-09 던전 일반·정예 전투 경험치 배율(보스 제외). 전투 전리품을 절반 이하로 줄인 대신.
+const DUNGEON_BATTLE_XP_MUL=1.6;
 const DUNGEON_HARD=[4.66,3.39,2.61,2.85,2.65,2.69,2.75,2.83,2.66,2.36,1.91,1.59,1.59,1.59,1.59],LONG_HARD=[2.66,1.68,1.24,1.40,1.18,1.83,2.02,2.08,.498,.477,.462,.755,.755,.755,.755];
 // 2026-11-28: ★1~3 뉴비 구간 — 예전 ★1 a:3 / ★2 2.198은 "전투 1회 평균 HP 소모"만 맞춘 값이라 첫 턴에 못 잡으면 한 대에 60~140(HP 100 뉴비 즉사). 1회 피해 ★1 평균 6(최대 13) / ★2 9(20) / ★3 12(36), ★3은 HP도 낮춰 1~2턴 승리.
 const SHORT_EASE_STAR=[{h:.85,a:.33},{h:.85,a:.8},{h:.45,a:.5},{h:.85,a:1.17},{h:.85,a:1.057,ea:1.35},{h:.85,a:0.926,ea:1.237},{h:.85,a:1.143,ea:1.315},{h:.85,a:0.881,ea:1.346},{h:.85,a:1.027},{h:.85,a:0.719},{h:.85,a:0.543},{h:.85,a:0.485},{h:.85,a:0.485},{h:.85,a:0.485},{h:.85,a:0.485}];
@@ -12387,22 +12390,25 @@ return{saveNow(){try{if(uid&&!me.deadPending)opts.save(cp(snap()))}catch(e){}},s
 </script>
 <div id="newVerBar" role="status" style="position:fixed;top:0;left:0;right:0;z-index:9999;display:none;justify-content:center;pointer-events:none;padding:6px 12px;padding-top:calc(6px + env(safe-area-inset-top,0px))"><button type="button" id="newVerBtn" style="pointer-events:auto;border:0;border-radius:999px;padding:6px 14px;font:inherit;font-size:13px;background:#2c2c2c;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.25);cursor:pointer">새 버전이 나왔어요. 페이지를 새로고침해 주세요 ↻</button></div>
 <script>
-// 새 버전 알림 (2026-11-14): index.html이 새로 올라오면 상단에 작게 안내. 5분마다·화면 복귀 시 서버의 파일 표식(ETag/Last-Modified, 없으면 내용 해시)을 비교
+// 새 버전 알림 (2026-11-14, 2026-12-09 수정): index.html이 새로 올라오면 상단에 작게 안내.
+// 예전엔 ETag/Last-Modified만 비교했는데, Vercel은 같은 파일이라도 서버·압축 방식에 따라 ETag가 달라질 수 있어 새로고침해도 알림이 계속 떴다.
+// 이제 파일 내용 해시로 확정: 처음 한 번 내용 해시를 기준으로 잡고, 5분마다 HEAD로 표식만 보다가 표식이 바뀌었을 때만 내용을 받아 해시를 비교한다.
 (function(){
- var base=null,shown=false,busy=false,url=location.origin+location.pathname;
+ var baseHash=null,baseTag=null,shown=false,busy=false,url=location.origin+location.pathname;
  function hash(t){var h=2166136261;for(var i=0;i<t.length;i++){h^=t.charCodeAt(i);h=Math.imul(h,16777619)}return (h>>>0).toString(36)+":"+t.length}
- function sig(){
-  var u=url+(url.indexOf("?")<0?"?":"&")+"_v="+Date.now();
-  return fetch(u,{method:"HEAD",cache:"no-store"}).then(function(r){
-   var tag=r.headers.get("etag")||r.headers.get("last-modified");
-   if(r.ok&&tag)return "h:"+tag;
-   return fetch(u,{cache:"no-store"}).then(function(r2){return r2.ok?r2.text().then(function(t){return "c:"+hash(t)}):null});
-  }).catch(function(){return null});
- }
+ function u(){return url+(url.indexOf("?")<0?"?":"&")+"_v="+Date.now()}
+ function tag(){return fetch(u(),{method:"HEAD",cache:"no-store"}).then(function(r){return r.ok?(r.headers.get("etag")||r.headers.get("last-modified")||""):null}).catch(function(){return null})}
+ function body(){return fetch(u(),{cache:"no-store"}).then(function(r){return r.ok?r.text().then(hash):null}).catch(function(){return null})}
  function check(){
   if(shown||busy||location.protocol==="file:")return;busy=true;
-  sig().then(function(v){busy=false;if(!v)return;if(base===null){base=v;return}
-   if(v!==base&&v.charAt(0)===base.charAt(0)){shown=true;var bar=document.getElementById("newVerBar");if(bar)bar.style.display="flex"}});
+  if(baseHash===null){Promise.all([body(),tag()]).then(function(a){busy=false;if(a[0])baseHash=a[0];if(a[1]!=null)baseTag=a[1]});return}
+  tag().then(function(t){
+   if(t!=null&&t!==""&&t===baseTag){busy=false;return}
+   return body().then(function(h){busy=false;if(!h)return;
+    if(h!==baseHash){shown=true;var bar=document.getElementById("newVerBar");if(bar)bar.style.display="flex"}
+    else if(t)baseTag=t; // 내용은 같은데 표식만 다름 → 표식 갱신(다시 받지 않게)
+   });
+  }).catch(function(){busy=false});
  }
  document.addEventListener("click",function(e){if(e.target&&e.target.id==="newVerBtn")location.reload()});
  setTimeout(check,3000);setInterval(check,5*60*1000);
