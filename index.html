@@ -1875,7 +1875,7 @@ const defStatus=o=>{const d={maxStacks:1,min:60,ef:{},clear:[],...o};STATUS_DB[d
  defStatus({id:"infection",n:"감염",t:"debuff",sub:"탐색",d:"상처에 세균이 들어갔다.",min:0,ef:{healPct:-30},clear:["치유 연고"],treat:{item:"치유 연고"}}),
  defStatus({id:"disease",n:"질병",t:"debuff",sub:"탐색",d:"몸이 앓고 있다.",min:0,ef:{atkPct:-10,defPct:-10,healPct:-20},clear:["약초"],treat:{item:"약초"}}),
  defStatus({id:"foodPoison",n:"식중독",t:"debuff",sub:"탐색",d:"날음식을 먹고 배탈이 났다.",min:370,ef:{hpHr:-2},clear:["해독제"],treat:{item:"해독제"}}),
- defStatus({id:"sleepDeprived",n:"수면 부족",t:"debuff",sub:"탐색",d:"36시간 넘게 쉬지 못해 집중이 안 된다.",min:0,ef:{mpPct:-10,accuracyPct:-5},clear:["30분 이상 휴식"],treat:{action:"30분 이상 휴식하면 해제"}}),
+ defStatus({id:"sleepDeprived",n:"수면 부족",t:"debuff",sub:"탐색",d:"오랫동안 쉬지 못해 집중이 안 된다.",min:0,ef:{mpPct:-10,accuracyPct:-5},clear:["30분 이상 휴식"],treat:{action:"30분 이상 휴식하면 해제"}}),
  defStatus({id:"panic",n:"공황",t:"debuff",sub:"탐색",d:"정신력이 바닥나 극심한 불안에 빠졌다.",min:0,ef:{fleePct:20,accuracyPct:-20},clear:["정신력 21 이상","정화 향"],treat:{item:"정화 향"}}),
  defStatus({id:"wet",n:"젖은 몸",t:"debuff",sub:"환경",d:"폭우에 옷과 몸이 흠뻑 젖었다. (날씨: 폭우)",min:60,env:1,weather:1,ef:{movePct:-10,accuracyPct:-5},clear:["날씨 변화"],treat:{action:"날씨가 바뀌거나 그 지역을 떠나면 해제"}}),
  // 부상·질병·저주 12
@@ -7776,9 +7776,9 @@ function statusTriggers(){
    if(wd&&!fxHas("infection")&&now-(+wd.at||now)>=6*3600000&&now>=(+wd.infNext||0)){wd.infNext=now+3600000;if(Math.random()<statusChance("infection",.10))applyStatus("infection")}
    const inf=(me.fx||[]).find(f=>f&&f.id==="infection");
    if(inf&&!fxHas("disease")&&now-(+inf.at||now)>=24*3600000/(1+traitStatusMod("disease").vul))applyStatus("disease")}
-  // 수면 부족: 36시간 넘게 30분 이상 휴식을 하지 않으면
+  // 수면 부족: 60시간 넘게 30분 이상 휴식을 하지 않으면 (2026-12-09 36→60시간)
   if(!me.lastRestAt)me.lastRestAt=now;
-  if(!me.rest&&now-me.lastRestAt>=36*3600000&&!fxHas("sleepDeprived"))applyStatus("sleepDeprived");
+  if(!me.rest&&now-me.lastRestAt>=60*3600000&&!fxHas("sleepDeprived"))applyStatus("sleepDeprived");
   // 공황: 정신력 20 이하면 걸리고 21 이상이면 회복. 치료 후 3시간은 다시 걸리지 않지만, 그동안 정신력이 21 이상으로 오르지 않으면 3시간 뒤 다시 걸린다
   const mp=+((me.mp||[])[0])||0;
   if(mp>PANIC_MP){if(fxHas("panic"))removeStatus("panic");me.panicCureAt=0}
