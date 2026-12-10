@@ -11201,7 +11201,7 @@ async function requestHeal(target,name,chance,success,heal=0,item=""){
   // 2026-11-15: 받는 사람이 수락해야 적용. 거절·3분 무응답이면 아이템을 돌려받는다.
   const rid=newReqId(),at=Date.now();
   await set(ref(realtimeDB,"healRequests/"+target.uid+"/"+rid),{rid,from:uid,fromName:me.name,debuff:String(name||""),chance:Math.round(chance),success:!!success,heal:Math.max(0,Math.round(+heal||0)),at});
-  outReqAdd({rid,type:"heal",to:target.uid,toName:target.name||"상대",at,item:item||"",label:String(name||"")});
+  outReqAdd({rid,type:"heal",to:target.uid,toName:target.name||"상대",at,item:item||"",label:String(name||""),success:!!success,chance:Math.round(chance)});
   $("cmodal").hidden=true;
   modal("치료 요청",`${target.name||"상대"} 님에게 ‘${name}’ 치료를 제안했습니다. (성공률 ${chance}%)\n상대가 3분 안에 받아들이면 결과가 적용됩니다. 거절하거나 응답이 없으면 ${item||"아이템"}을(를) 돌려받습니다.`);
   return true;
@@ -11210,10 +11210,10 @@ async function requestHeal(target,name,chance,success,heal=0,item=""){
 let healUnsub=null;const healSeen=new Set();
 function applyHealReq(d){
  const name=String(d.debuff||""),success=d.success!==false,chance=d.chance?` (성공률 ${Math.round(d.chance)}%)`:"",heal=Math.max(0,Math.min(35,Math.round(+d.heal||0)));
- if(!success){toast(`${d.fromName||"누군가"}님이 ‘${name}’ 치료에 실패했습니다.${chance}`);return}
+ if(!success){toast(`${d.fromName||"누군가"}님이 ‘${name}’ 치료에 실패했습니다.${chance}`);return "fail"}
  const i=me.fx.findIndex(f=>f&&f.t==="debuff"&&String(f.n||"")===name);
- if(i>=0){if(name==="공황")me.panicCureAt=Date.now();removeStatus(name,{silent:true});const healed=applyCureHeal(heal);if(healed)barsRender();toast(`${d.fromName||"누군가"}님이 ‘${name}’을(를) 치료했습니다.${chance}${healed?` · HP +${healed}`:""}`)}
- else toast(`${d.fromName||"누군가"}님이 ‘${name}’ 치료를 시도했지만 해당 상태이상이 없습니다.`);
+ if(i>=0){if(name==="공황")me.panicCureAt=Date.now();removeStatus(name,{silent:true});const healed=applyCureHeal(heal);if(healed)barsRender();toast(`${d.fromName||"누군가"}님이 ‘${name}’을(를) 치료했습니다.${chance}${healed?` · HP +${healed}`:""}`);return "ok"}
+ else {toast(`${d.fromName||"누군가"}님이 ‘${name}’ 치료를 시도했지만 해당 상태이상이 없습니다.`);return "none"}
 }
 function subscribeHeals(){
  if(!uid)return;
@@ -11580,7 +11580,7 @@ function inboxBadge(){const n=inboxList().filter(inboxLive).length,b=$("inboxBtn
 var REQ_LABEL={trade:"거래 요청",heal:"치료 요청",party:"파티 초대",guild:"길드 초대",ride:"동승 요청",walk:"동행 요청",friend:"친구 요청"};
 var inboxOpen=false,inboxSelected=null,inboxMenuEl=null,inboxMenuBound=false;
 const INBOX_ICON=`<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>`;
-function reqReply(from,rid,st){if(!uid||!from||!rid)return;set(ref(realtimeDB,"reqStatus/"+from+"/"+rid),{by:uid,name:me.name,st,at:Date.now()}).catch(e=>console.warn("reqStatus",e))}
+function reqReply(from,rid,st,res){if(!uid||!from||!rid)return;set(ref(realtimeDB,"reqStatus/"+from+"/"+rid),{by:uid,name:me.name,st,at:Date.now(),...(res?{res:String(res).slice(0,8)}:{})}).catch(e=>console.warn("reqStatus",e))}
 // 받자마자 뜨는 안내창 (창을 그냥 닫아도 알림함에 남는다)
 function inboxPrompt(x){
  if(x.type==="friend"){
@@ -11606,9 +11606,11 @@ async function inboxAct(x,yes){
  if(x.type==="ride"||x.type==="walk"){const r=partyRides[d.id];if(!r){inboxSet(x.k,"cancelled");return toast(x.type==="walk"?"동행 요청이 사라졌다.":"동승 요청이 사라졌다.")}respondRide(r,yes);if(ridePromptId===r.id){ridePromptId=null;if(popIs(RIDE_PROMPT_T))closePop()}return}
  if(x.type==="heal"){
   if(me.travel){inboxSet(x.k,"declined");reqReply(d.from,d.rid,"declined");return toast("이동 중에는 치료를 받을 수 없습니다.")}
-  inboxSet(x.k,yes?"accepted":"declined");reqReply(d.from,d.rid,yes?"accepted":"declined");
-  if(!yes)return toast("치료 요청을 거절했다.");
-  applyHealReq(d);return}
+  inboxSet(x.k,yes?"accepted":"declined");
+  if(!yes){reqReply(d.from,d.rid,"declined");return toast("치료 요청을 거절했다.")}
+  // 2026-12-10 실제 결과(성공/실패/상태이상 없음)를 치료한 사람에게 돌려준다
+  let res="ok";try{res=applyHealReq(d)||"ok"}catch(e){}
+  reqReply(d.from,d.rid,"accepted",res);return}
  if(x.type==="party"){
   inboxSet(x.k,yes?"accepted":"declined");reqReply(d.inv&&d.inv.from,d.inv&&d.inv.rid,yes?"accepted":"declined");
   if(yes)return joinParty(d.pid,d.inv);
@@ -11973,7 +11975,13 @@ function subscribeReqStatus(){
   Object.entries(s.val()||{}).forEach(([rid,v])=>{
    const o=outReqDone(rid);remove(ref(realtimeDB,"reqStatus/"+uid+"/"+rid)).catch(()=>{});
    if(!o||!v)return;const nm2=v.name||o.toName||"상대",ok=v.st==="accepted";
-   if(o.type==="heal")toast(ok?`${nm2}님이 ‘${o.label||""}’ 치료를 받아들였다.`:`${nm2}님이 치료를 거절했다.${healRefund(o)}`);
+   if(o.type==="heal"){
+    if(!ok)toast(`${nm2}님이 치료를 거절했다.${healRefund(o)}`);
+    else{const res=v.res||(o.success===false?"fail":"ok"),pc=o.chance?` (성공률 ${o.chance}%)`:"",lb=o.label||"";
+     if(res==="fail")modal("치료 실패",`${nm2}님의 ‘${lb}’ 치료에 실패했다.${pc}${o.item?` ${o.item} 1개를 사용했다.`:""}`);
+     else if(res==="none")modal("치료 결과",`${nm2}님에게 이미 ‘${lb}’ 상태이상이 없어 치료할 것이 없었다.`);
+     else modal("치료 성공",`${nm2}님의 ‘${lb}’ 치료에 성공했다!${pc}`)}
+   }
    else if(!ok)toast(`${nm2}님이 ${REQ_LABEL[o.type]||"요청"}를 거절했다.`);
   });
  },err=>{console.warn("reqStatus",err);reqStatusLoaded=true});
