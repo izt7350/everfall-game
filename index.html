@@ -11640,15 +11640,16 @@ function inboxMenuOpen(){
  if(mailMenuEl&&!mailMenuEl.hidden)mailMenuClose();
  if(!$("pop").hidden&&["알림함","메세지함"].includes($("pt").textContent))closePop();
  inboxSelected=null;
- const unreadI=L.filter(x=>!x.read).length;
- el.innerHTML=(unreadI?`<button type="button" class="mail-menu-all" data-iall>모두 읽음으로 표시</button>`:"")+(L.length?L.map(x=>{const label=REQ_LABEL[x.type]||"알림";return `<button type="button" class="mail-menu-row" data-iopen="${esc(x.k)}">${INBOX_ICON}<b>${esc(label)}${x.fromName?` · ${esc(x.fromName)}`:""}</b>${x.read?"":`<span class="mail-menu-dot"></span>`}</button>`}).join(""):`<div class="mail-menu-empty">받은 알림이 없습니다.</div>`);
+ const unreadI=L.filter(x=>!x.read).length,readI=L.filter(x=>x.read&&!inboxLive(x)).length;
+ // 2026-12-10 읽은 알림 삭제(응답 대기 중인 요청은 남긴다)
+ el.innerHTML=((unreadI||readI)?`<div class="mail-menu-tools">${unreadI?`<button type="button" class="mail-menu-all" data-iall>모두 읽음으로 표시</button>`:""}${readI?`<button type="button" class="mail-menu-all" data-idelread>읽은 알림 삭제 (${readI})</button>`:""}</div>`:"")+(L.length?L.map(x=>{const label=REQ_LABEL[x.type]||"알림";return `<button type="button" class="mail-menu-row" data-iopen="${esc(x.k)}">${INBOX_ICON}<b>${esc(label)}${x.fromName?` · ${esc(x.fromName)}`:""}</b>${x.read?"":`<span class="mail-menu-dot"></span>`}</button>`}).join(""):`<div class="mail-menu-empty">받은 알림이 없습니다.</div>`);
  el.hidden=false;inboxOpen=true;
  requestAnimationFrame(inboxMenuPos);
  if(!inboxMenuBound){
   inboxMenuBound=true;
   document.addEventListener("click",inboxMenuOutside,true);
   window.addEventListener("resize",inboxMenuPos);
-  el.onclick=e=>{if(e.target.closest("[data-iall]")){inboxReadAll();return}const b=e.target.closest("[data-iopen]");if(!b)return;inboxMenuClose();openInboxDetail(b.dataset.iopen)};
+  el.onclick=e=>{if(e.target.closest("[data-iall]")){inboxReadAll();return}if(e.target.closest("[data-idelread]")){inboxDeleteRead();return}const b=e.target.closest("[data-iopen]");if(!b)return;inboxMenuClose();openInboxDetail(b.dataset.iopen)};
  }
 }
 function openInboxDetail(k){
@@ -11672,6 +11673,11 @@ function openInboxDetail(k){
 }
 // 2026-11-20 알림함 모두 읽음
 function inboxReadAll(){let n=0;inboxList().forEach(x=>{if(!x.read){x.read=true;n++}});if(n){inboxSave();inboxBadge()}inboxMenuOpen();if(n)toast(`알림 ${n}개를 읽음으로 표시했습니다.`)}
+function inboxDeleteRead(){
+ const L=inboxList(),keep=L.filter(x=>!x.read||inboxLive(x)),n=L.length-keep.length;
+ if(n){me.inbox=keep;inboxSave();inboxBadge()}
+ inboxMenuOpen();if(n)toast(`읽은 알림 ${n}개를 삭제했습니다.`);
+}
 function inboxDelete(k){
  const L=inboxList(),i=L.findIndex(x=>x.k===k);if(i>=0){L.splice(i,1);inboxSave();inboxBadge()}
  inboxSelected=null;closePop();inboxMenuOpen();
