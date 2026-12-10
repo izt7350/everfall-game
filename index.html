@@ -4412,7 +4412,7 @@ function pickWeighted(list){
  for(const[k,w]of list){r-=w;if(r<0)return k}
  return list[0][0];
 }
-const DROP_WEIGHT={"소생약":0.3}; // 2026-11-13: 생수·약초 2배 가중치 제거 (너무 흔하게 나옴) / 2026-12-09: 소생약 0.3배(★5~7 수색에서 하루 2개 가까이 나와서)
+const DROP_WEIGHT={"소생약":0.2}; // 2026-11-13: 생수·약초 2배 가중치 제거 (너무 흔하게 나옴) / 2026-12-10: 소생약 0.2배(활동량 많은 날 기준 ★7 약 2.5일에 1개)
 // 지역 태그 전용 후보에서 뽑힐 때만 적용하는 가중치 (1 미만 = 덜 나옴). 수변 지역의 생수가 20% 가까이 나와 낮춤 (2026-11-13)
 const DROP_WEIGHT_EXACT={"생수":0.5};
 function pickItem(category,grade,tag,source){
