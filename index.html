@@ -1078,6 +1078,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #gameRoot .title-st{font-size:11px;font-weight:700;color:var(--dim);white-space:nowrap}
 #gameRoot .title-card.got .title-st{color:var(--ok)}
 #gameRoot .title-card.equipped .title-st{color:var(--accent-text)}
+#gameRoot .title-new{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:999px;background:var(--accent);color:#fff;font-size:10px;font-weight:800;letter-spacing:.04em;vertical-align:2px;line-height:1.5}
 #pop .rcp-wh{display:flex!important;align-items:flex-start;gap:8px;font-size:13px;line-height:1.45;margin:8px 0 4px;cursor:pointer;width:auto}#pop .rcp-wh input[type=checkbox]{appearance:auto;-webkit-appearance:checkbox;width:16px!important;height:16px!important;min-width:0;flex:0 0 16px;margin:2px 0 0;padding:0;border:0;accent-color:var(--accent)}#pop .rcp-wh>span{flex:1;min-width:0}
 .eat-prev{margin:8px 0 0;display:grid;gap:4px}.eat-prev-row{display:grid;grid-template-columns:52px 1fr auto;align-items:baseline;gap:8px;font-size:14px}.eat-prev-row small{font-weight:400;opacity:.6}
 .look-ai-note{margin:8px 0 0;text-align:right;font-size:10.5px;line-height:1.3;opacity:.45}
@@ -2344,7 +2345,7 @@ function norm(c){const a=(v,d)=>Array.isArray(v)?v:d,pr=(v,d)=>Array.isArray(v)&
  o.skillPts=Math.max(0,Math.floor(+c.skillPts||0));
  o.crafted=Array.isArray(c.crafted)?c.crafted.filter(x=>typeof x==="string").slice(-600):[];
  o.codexItems=c.codexItems&&typeof c.codexItems==="object"&&!Array.isArray(c.codexItems)?Object.fromEntries(Object.entries(c.codexItems).filter(([n,t])=>n&&isFinite(+t)).slice(-600).map(([n,t])=>[String(n),+t])):{};
- o.titles=c.titles&&typeof c.titles==="object"?{earned:c.titles.earned&&typeof c.titles.earned==="object"?c.titles.earned:{},equipped:typeof c.titles.equipped==="string"?c.titles.equipped:null,counters:c.titles.counters&&typeof c.titles.counters==="object"?c.titles.counters:{},retroLogs:!!c.titles.retroLogs}:{earned:{},equipped:null,counters:{},retroLogs:false};
+ o.titles=c.titles&&typeof c.titles==="object"?{earned:c.titles.earned&&typeof c.titles.earned==="object"?c.titles.earned:{},equipped:typeof c.titles.equipped==="string"?c.titles.equipped:null,counters:c.titles.counters&&typeof c.titles.counters==="object"?c.titles.counters:{},retroLogs:!!c.titles.retroLogs,...(Number.isFinite(+c.titles.seenAt)&&c.titles.seenAt!=null?{seenAt:+c.titles.seenAt}:{})}:{earned:{},equipped:null,counters:{},retroLogs:false};
  o.codexMonsters=c.codexMonsters&&typeof c.codexMonsters==="object"&&!Array.isArray(c.codexMonsters)?Object.fromEntries(Object.entries(c.codexMonsters).filter(([n,t])=>n&&isFinite(+t)).slice(-120).map(([n,t])=>[String(n),+t])):{};
  o.speedPotionGrant=!!c.speedPotionGrant;o.speedPotionGrant2=!!c.speedPotionGrant2;o.dunBoxGrant1=!!c.dunBoxGrant1;o.mpGrant50=!!c.mpGrant50;o.partyBattleSeen=typeof c.partyBattleSeen==="string"?c.partyBattleSeen.slice(0,80):"";o.itemLogSeq=Math.max(0,Math.floor(+c.itemLogSeq||0));o.rideSeen=typeof c.rideSeen==="string"?c.rideSeen.slice(-600):"";o.inbox=Array.isArray(c.inbox)?c.inbox.filter(x=>x&&typeof x==="object"&&x.k).slice(0,40):[];o.outReqs=Array.isArray(c.outReqs)?c.outReqs.filter(x=>x&&typeof x==="object"&&x.rid).slice(-30):[];o.pendingRun=c.pendingRun&&typeof c.pendingRun==="object"&&c.pendingRun.id?{id:String(c.pendingRun.id).slice(0,60),kind:c.pendingRun.kind==="dungeon"?"dungeon":"long",min:+c.pendingRun.min||30,startAt:+c.pendingRun.startAt||0,runLeader:c.pendingRun.runLeader||null,partyId:c.pendingRun.partyId||null,at:+c.pendingRun.at||0}:null;
  o.friends=c.friends&&typeof c.friends==="object"?Object.fromEntries(Object.entries(c.friends).filter(([id,f])=>id&&f&&typeof f==="object").slice(0,120).map(([id,f])=>[String(id),{name:String(f.name||"").slice(0,16),nick:String(f.nick||"").slice(0,16),rel:String(f.rel||"").slice(0,12),at:+f.at||0,pending:!!f.pending}])):{};
@@ -8776,7 +8777,17 @@ function titleLoad(){
   for(const [k,v] of Object.entries(raw)){const nk=titleKey(k);if(nk!==k)changed=true;enc[nk]=v}
   if(changed)me.titles.counters=enc;
  }catch(e){}
+ // 2026-12-10 NEW 표시 기준 시각: 처음엔 지금(기존 칭호는 모두 확인한 것으로)
+ if(!Number.isFinite(+me.titles.seenAt)||me.titles.seenAt==null)me.titles.seenAt=Date.now();
  titleState={earned:me.titles.earned,equipped:typeof me.titles.equipped==="string"?me.titles.equipped:null,account:titleAccountTitles,meta:titleAccountMeta};
+}
+// 새로 얻은 칭호: 칭호 탭에서 화면에 한 번 보이면 확인한 것으로 친다. 보고 있는 동안은 맨 위에 NEW로 남고, 탭을 떠나면 제자리로.
+let titleShownMax=0;
+function titleIsNew(t){return titleOwned(t)&&titleEarnedAt(t)>(+me.titles.seenAt||0)}
+function titleCommitSeen(){
+ if(!titleShownMax)return;
+ if(titleShownMax>(+me.titles.seenAt||0)){me.titles.seenAt=titleShownMax;titleSaveSoon()}
+ titleShownMax=0;
 }
 // Firebase 키에는 . # $ / [ ] 를 쓸 수 없어 카운터 키를 안전하게 인코딩한다.
 function titleKey(k){return String(k).replace(/[.#$/\[\]]/g,c=>({".":"%2E","#":"%23","$":"%24","/":"%2F","[":"%5B","]":"%5D"}[c]))}
@@ -8923,6 +8934,9 @@ function titleList(){
   const hay=[owned?titleDisplay(t):t.name,t.cat,t.grade,owned?t.cond:"",t.cond].join(" ").toLowerCase();
   return hay.includes(q);
  }).sort((a,b)=>{
+  const na=titleIsNew(a),nb=titleIsNew(b);
+  if(na!==nb)return na?-1:1;
+  if(na&&nb)return titleEarnedAt(b)-titleEarnedAt(a);
   const ga=TITLE_GRADE_ORDER.indexOf(a.grade),gb=TITLE_GRADE_ORDER.indexOf(b.grade);
   if(ga!==gb)return ga-gb;
   if(a.cat!==b.cat)return String(a.cat).localeCompare(String(b.cat),"ko");
@@ -8932,8 +8946,8 @@ function titleList(){
 function titleCard(t){
  const owned=titleOwned(t),equipped=titleState.equipped===t.key,hidden=t.hidden&&!owned;
  const name=hidden?"???":titleDisplay(t),grade=hidden?"???":t.grade,col=hidden?"#8a8776":(TITLE_GRADE_COLOR[t.grade]||"#8a8776");
- const state=equipped?"장착 중":owned?"획득":"미획득";
- return `<button type="button" class="title-card${owned?" got":""}${equipped?" equipped":""}${titleSelected===t.key?" sel":""}" data-title-key="${esc(t.key)}" style="--title-grade:${col}"><span class="title-grade">${esc(grade)}</span><span class="title-main"><span class="title-nm">「${esc(name)}」</span><span class="title-cond">${esc(hidden?"히든 칭호":t.cond||"")}</span></span><span class="title-st">${state}</span></button>`;
+ const state=equipped?"장착 중":owned?"획득":"미획득",isNew=titleIsNew(t);
+ return `<button type="button" class="title-card${isNew?" is-new":""}${owned?" got":""}${equipped?" equipped":""}${titleSelected===t.key?" sel":""}" data-title-key="${esc(t.key)}" style="--title-grade:${col}"><span class="title-grade">${esc(grade)}</span><span class="title-main"><span class="title-nm">${isNew?`<span class="title-new">NEW</span>`:""}「${esc(name)}」</span><span class="title-cond">${esc(hidden?"히든 칭호":t.cond||"")}</span></span><span class="title-st">${state}</span></button>`;
 }
 function titleProgress(t){
  const out=[],memo=String(t.memo||""),stats=Array.isArray(me.stats)?me.stats:[];
@@ -8995,6 +9009,8 @@ function titleRefresh(){
  const list=titleList();
  if(!list.some(t=>t.key===titleSelected))titleSelected=(titleEquipped()&&list.some(t=>t.key===titleState.equipped)?titleState.equipped:(list[0]?list[0].key:null));
  $("titleList").innerHTML=list.length?list.map(titleCard).join(""):`<div class="title-empty">검색 결과가 없습니다.</div>`;
+ // 화면에 보인 NEW 칭호의 획득 시각을 기억(탭을 떠날 때 확인 처리)
+ try{if($("v-titles")&&!$("v-titles").hidden)for(const t of list)if(titleIsNew(t))titleShownMax=Math.max(titleShownMax,titleEarnedAt(t))}catch(e){}
  $("titleDetail").innerHTML=titleDetail(titleSelected?TITLE_BY_KEY[titleSelected]:null);
  const c=$("titleCount");if(c)c.textContent=`${titleEarnedCount()} / ${TITLE_DATA.length} 획득`;
 }
@@ -9121,6 +9137,7 @@ _ids.push(setInterval(()=>{try{titleCheck()}catch(e){}},15000));
 function setTab(t){
  const b=document.querySelector(`#tabs .tab[data-t="${t}"]`);if(!b)return;
  document.querySelectorAll("#tabs .tab").forEach(x=>x.setAttribute("aria-selected",x===b));
+ if(t!=="titles")try{titleCommitSeen()}catch(e){}
  ["map","inv","stat","titles","codex","guild","friends"].forEach(k=>$("v-"+k).hidden=k!==t);
  if(t==="guild")startGuildTab();else stopGuildTab();
  if(t==="friends")startFriendsTab();else stopFriendsTab();
