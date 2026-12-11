@@ -6693,7 +6693,8 @@ async function withdrawGuildItems(key,qty,label){
  let fit=n;
  if(stackItem(sample)){
   const same=me.inv.some(x=>stackItem(x)&&nm(x)===nm(sample));
-  if(!same)fit=Math.min(fit,Math.max(0,cap()-usedSlots()));
+  // 2026-12-11 겹치는 아이템은 몇 개든 한 칸만 차지한다(이전엔 빈 칸 수만큼만 꺼내져 일부가 창고에 남았음)
+  if(!same&&usedSlots()>=cap())fit=0;
  }else fit=Math.min(fit,Math.max(0,cap()-usedSlots()));
  if(fit<1)return toast("소지품 칸이 부족합니다.");
  const gid=guildView.gid;let out=[],nextItems=null;
