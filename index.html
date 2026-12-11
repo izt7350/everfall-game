@@ -6521,7 +6521,7 @@ function guildDownBlock(what){if(me.downed||me.deadPending){toast(`쓰러진 상
 // ---- 길드 창고 기록 (2026-12-08) ----
 // guilds/{gid}/warehouse/log/{pushId} = {at,uid,name,act,items,note?}. warehouse 아래라 길드원이면 쓸 수 있고(규칙 변경 불필요), 길드원 모두 볼 수 있다.
 // 창고 전체를 쓰는 트랜잭션들은 {...w}로 다른 키를 보존하므로 log도 유지된다. 최근 GUILD_WH_LOG_MAX개만 남긴다.
-const GUILD_WH_LOG_MAX=200,GUILD_WH_LOG_ACT={in:"넣음",out:"꺼냄",craft:"제작 재료로 사용",expand:"창고 증설 재료로 사용",goldIn:"금고 입금",goldOut:"금고 출금",refund:"삭제 아이템 환불"};
+const GUILD_WH_LOG_MAX=200,GUILD_WH_LOG_ACT={in:"넣음",out:"꺼냄",craft:"제작 재료로 사용",enhance:"강화 재료로 사용",expand:"창고 증설 재료로 사용",goldIn:"금고 입금",goldOut:"금고 출금",refund:"삭제 아이템 환불"};
 function guildWhLog(gid,act,items,note){
  if(!gid||!items)return;
  const e={at:Date.now(),uid,name:String(me.name||"").slice(0,16),act,items:String(items).slice(0,200)};
@@ -11108,7 +11108,7 @@ $("rl").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;
 const UPG_RATE=[100,90,75,60,45];
 const UPG_MATS={weapon:[[["철광석",3],["고철",3]],[["철 주괴",2],["철사",3]],[["구리 주괴",3],["은광석",3]],[["은 조각",3],["철 주괴",3]],[["은 조각",5],["은광석",5],["철 주괴",4]]],
  armor:[[["가죽 조각",3],["철사",2]],[["두꺼운 가죽",2],["고철",3]],[["두꺼운 가죽",3],["구리 주괴",2]],[["두꺼운 가죽",4],["은 조각",2]],[["두꺼운 가죽",6],["은 조각",3],["철 주괴",3]]]};
-const UPG_GOLD=[50,100,200,400,800],UPG_GRADE={"일반":[1,1],"고급":[1,1.5],"희귀":[2,2.5],"영웅":[2,4],"전설":[3,6],"신화":[3,9]};
+const UPG_GOLD=[50,100,200,400,800],UPG_GRADE={"일반":[1,1],"고급":[1,1.5],"희귀":[2,3],"영웅":[2,6],"전설":[3,10],"신화":[3,15]}; // 2026-12-11 골드 배율 상향(희귀 2.5→3, 영웅 4→6, 전설 6→10, 신화 9→15)
 const upKind=n=>{const d=ITEM_BY_NAME[n];if(!d||d.category!=="장비")return "";if(d.sub==="방어구")return "armor";return weaponKindOf(n)?"weapon":""};
 function upCost(x){const n=nm(x),k=upKind(n),u=upLv(x);if(!k||u>=UPG_MAX)return null;const g=UPG_GRADE[(ITEM_BY_NAME[n]||{}).grade]||[1,1];return {mats:UPG_MATS[k][u].map(([m,c])=>[m,c*g[0]]),gold:Math.round(UPG_GOLD[u]*g[1]),rate:Math.min(100,UPG_RATE[u]+Math.max(0,Math.min(20,Math.floor(+(me.skills&&me.skills.craft)||0))))}}
 // 강화 촉진 포션: 강화 1회에 1개, 성공률 +%p
@@ -11121,14 +11121,18 @@ let upList=[],upMsg="";
 function enhanceRender(){
  upList=[...Object.entries(me.equipped).filter(([,x])=>x&&typeof x==="object"&&upKind(nm(x))).map(([k,x])=>[x,"착용 중"]),...me.inv.filter(x=>x&&typeof x==="object"&&upKind(nm(x))).map(x=>[x,"소지품"])];
  const rows=upList.length?upList.map(([x,w],i)=>{const n=nm(x),u=upLv(x),c=upCost(x);
-  const need=c?c.mats.map(([m,q])=>{const h=count(m);return `<span style="color:${h>=q?"inherit":"var(--debuff)"}">${esc(m)} ${h}/${q}</span>`}).join(" · ")+` · <span style="color:${me.gold>=c.gold?"inherit":"var(--debuff)"}">${c.gold.toLocaleString()} G</span>`:"";
-  const ok=c&&me.gold>=c.gold&&c.mats.every(([m,q])=>count(m)>=q);
+  const need=c?c.mats.map(([m,q])=>{const h=count(m),w=rcpWhN(m);return `<span style="color:${h+w>=q?"inherit":"var(--debuff)"}">${esc(m)} ${h}${w?`<span class="dim">+창고 ${w}</span>`:""}/${q}</span>`}).join(" · ")+` · <span style="color:${me.gold>=c.gold?"inherit":"var(--debuff)"}">${c.gold.toLocaleString()} G</span>`:"";
+  const ok=c&&me.gold>=c.gold&&c.mats.every(([m,q])=>count(m)+rcpWhN(m)>=q);
   const pb=upPotion&&count(upPotion)>0?(UPG_POTIONS.find(p=>p[0]===upPotion)||[0,0])[1]:0,rr=c?Math.min(100,c.rate+pb):0;
   return `<div class="irow"><div class="ihead" style="cursor:default">${esc(n)}${upBadge(x)}<small class="dim"> · ${w}${u?` · 지금 ${upBonusText(x,u)}`:""}</small><br><small>${c?`+${u+1} 성공률 ${rr}%${pb?` (촉진 +${pb})`:""} → ${upBonusText(x,u+1)}${u>=UPG_DROP_FROM?` · <span style="color:var(--debuff)">실패 시 +${u-1}로 하락</span>`:""}<br>${need}`:"최고 단계(+5)"}</small></div><div class="ibtn"><button class="sm2" data-up="${i}" ${ok?"":"disabled"}>강화</button></div></div>`}).join(""):`<p class="dim">강화할 수 있는 무기·방어구가 없다.</p>`;
  const owned=UPG_POTIONS.filter(([pn])=>count(pn)>0);if(upPotion&&count(upPotion)<1)upPotion="";
+ if(rcpUseWh&&(!rcpWh||(!rcpWh.loading&&Date.now()-(rcpWh.at||0)>15000))){rcpLoadWh().then(()=>{if($("upPot")||$("upWh"))enhanceRender()})}
+ const whSt=!me.guildId?"길드 가입 필요":!rcpUseWh?"":!rcpWh||rcpWh.loading?"불러오는 중…":rcpWh.err?rcpWh.err:!rcpWh.canTake?"창고에서 꺼낼 권한이 없다":"내 소지품을 먼저 쓰고, 모자란 재료는 길드 창고에서 꺼낸다";
+ const whLine=`<label class="rcp-wh"><input type="checkbox" id="upWh" ${rcpUseWh?"checked":""} ${me.guildId?"":"disabled"}><span><b>창고의 물건 사용하기</b>${whSt?` <span class="dim sm">· ${esc(whSt)}</span>`:""}</span></label>`;
  const sel=`<p><label class="dim">강화 촉진 포션 <select id="upPot"><option value="">사용 안 함</option>${owned.map(([pn,b])=>`<option value="${esc(pn)}"${pn===upPotion?" selected":""}>${esc(pn)} (+${b}%p · 보유 ${count(pn)})</option>`).join("")}</select></label></p>`;
- pop("장비 강화",`<p class="dim">무기는 공격력, 방어구는 방어력과 최대 HP가 올라간다. +3까지는 실패해도 단계가 유지되고, +4·+5에 실패하면 한 단계 내려간다. 보유 ${me.gold.toLocaleString()} G</p>${sel}${upMsg?`<p>${upMsg}</p>`:""}<div>${rows}</div>`,[{t:"닫기"}]);
+ pop("장비 강화",`<p class="dim">무기는 공격력, 방어구는 방어력과 최대 HP가 올라간다. +3까지는 실패해도 단계가 유지되고, +4·+5에 실패하면 한 단계 내려간다. 보유 ${me.gold.toLocaleString()} G</p>${whLine}${sel}${upMsg?`<p>${upMsg}</p>`:""}<div>${rows}</div>`,[{t:"닫기"}]);
  {const ps=$("upPot");if(ps)ps.onchange=()=>{upPotion=ps.value;enhanceRender()}}
+ {const wb=$("upWh");if(wb)wb.onchange=()=>{rcpUseWh=wb.checked;if(rcpUseWh){rcpWh={...(rcpWh||{}),loading:true};enhanceRender();rcpLoadWh().then(()=>{if($("upWh"))enhanceRender()})}else enhanceRender()}}
  $("pb").onclick=e=>{const b=e.target.closest("[data-up]");if(!b||b.disabled)return;doEnhance(+b.dataset.up)};
 }
 function doEnhance(i){
@@ -11137,14 +11141,33 @@ function doEnhance(i){
  const row=upList[i];if(!row)return;const x=row[0],n=nm(x),c=upCost(x);
  const inf=npcOpen?npcInfo(npcOpen):null,who=inf?inf[1]:"대장장이";
  if(!c){upMsg=`${who}: “${npcSay("smithy","enhanceMax")||"더는 올릴 수 없다."}”`;return enhanceRender()}
- if(me.gold<c.gold||!c.mats.every(([m,q])=>count(m)>=q)){upMsg="재료나 골드가 부족하다.";return enhanceRender()}
+ const short=c.mats.map(([m,q])=>[m,Math.max(0,q-count(m))]).filter(([,q])=>q>0);
+ if(me.gold<c.gold||(short.length&&!(rcpUseWh&&rcpWh&&rcpWh.canTake&&short.every(([m,q])=>rcpWhN(m)>=q)))){upMsg="재료나 골드가 부족하다.";return enhanceRender()}
+ if(short.length){
+  // 2026-12-11 창고의 물건 사용하기: 내 소지품을 먼저 쓰고 모자란 재료만 길드 창고에서 꺼낸다
+  if(rcpWhBusy)return toast("처리 중입니다. 잠시만 기다려 주세요.");
+  if(!starvationActionCost())return;
+  rcpWhBusy=true;
+  rcpTakeFromWh(short).then(got=>{
+   if(!got){rcpWh=null;upMsg="길드 창고의 재료가 부족하거나 바뀌어서 강화하지 못했다.";return enhanceRender()}
+   guildWhLog(me.guildId,"enhance",tally(got.map(nm)),`${n} +${upLv(x)+1} 강화`);
+   try{for(const g of got){const k=nm(g);if(rcpWh&&rcpWh.counts)rcpWh.counts[k]=Math.max(0,(rcpWh.counts[k]||0)-1)}}catch(e){}
+   if(me.gold<c.gold){me.inv.push(...got);bag();upMsg="골드가 부족하다. 창고에서 꺼낸 재료는 소지품에 넣었다.";return enhanceRender()}
+   enhanceApply(x,n,c,who,c.mats.map(([m,q])=>[m,q-(short.find(s=>s[0]===m)||[0,0])[1]]),got.length);
+  }).catch(e=>{console.warn("up wh take",e);upMsg="길드 창고에서 재료를 꺼내지 못했다.";enhanceRender()}).finally(()=>{rcpWhBusy=false});
+  return;
+ }
  if(!starvationActionCost())return;
- itemReason("장비 강화");for(const [m,q] of c.mats)takeItems(m,q);me.gold-=c.gold;
+ enhanceApply(x,n,c,who,c.mats,0);
+}
+function enhanceApply(x,n,c,who,ownMats,fromWh){
+ itemReason("장비 강화");for(const [m,q] of ownMats)if(q>0)takeItems(m,q);me.gold-=c.gold;
  let pb=0;if(upPotion&&count(upPotion)>0){pb=(UPG_POTIONS.find(p=>p[0]===upPotion)||[0,0])[1];takeItems(upPotion,1)}
  const u0=upLv(x),okRoll=Math.random()*100<Math.min(100,c.rate+pb),pick=a=>Array.isArray(a)?a[Math.floor(Math.random()*a.length)]:a;
  const lines=npcOpen?npcLines(npcOpen):{};
  if(okRoll){x.up=upLv(x)+1;const t=pick(lines.enhanceOk)||"강화 성공.";upMsg=`<b>${esc(n)} +${x.up} 강화 성공!</b> ${who}: “${esc(t)}”`;try{awardAction("craft",ACTION_XP.craft||10,(ITEM_BY_NAME[n]||{}).grade||"일반","craft")}catch(e){}}
  else{const dropped=u0>=UPG_DROP_FROM,t=pick(dropped&&lines.enhanceDrop?lines.enhanceDrop:lines.enhanceFail)||"강화 실패.";if(dropped)x.up=u0-1;upMsg=`<span style="color:var(--debuff)">${esc(n)} +${u0+1} 강화 실패.${dropped?` +${u0-1}로 내려갔다.`:""}</span> ${who}: “${esc(t)}”`}
+ if(fromWh)upMsg+=` <span class="dim">(길드 창고 재료 ${fromWh}개 사용)</span>`;
  try{const el=npcPanel.querySelector(".npc-line");if(el)el.textContent=(okRoll?pick(lines.enhanceOk):pick(u0>=UPG_DROP_FROM&&lines.enhanceDrop?lines.enhanceDrop:lines.enhanceFail))||""}catch(e){}
  bag();renderAll();try{opts.save(cp(snap()))}catch(e){}
  enhanceRender();
