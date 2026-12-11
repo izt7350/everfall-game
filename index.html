@@ -4715,6 +4715,8 @@ const ITEM_BASE_PRICE={};
   list.forEach((it,i)=>{ITEM_BASE_PRICE[it.name]=values[Math.floor(i*values.length/list.length)]});
  }
 })();
+// 2026-12-11 먹이: 마굿간 고정가 10G와 맞춘다(가격대 배정 뒤에 덮어써서 다른 아이템 가격은 그대로). 기존 118 → 마굿간 10G 구매 후 시장 판매 ~41G 차익이 났음.
+ITEM_BASE_PRICE["먹이"]=10;
 // 삭제 재료 12종: 가격을 매긴 뒤에 빼서 다른 아이템 가격이 바뀌지 않게 한다. (ITEM_BY_NAME·가격은 환불 계산용으로 남김)
 for(let i=ITEM_DATA.length-1;i>=0;i--){if(REFUND_ITEMS.has(ITEM_DATA[i].name))ITEM_DATA.splice(i,1)}
 for(let i=RECIPES.length-1;i>=0;i--){const r=RECIPES[i];if(REFUND_ITEMS.has(r.out)||Object.keys(r.ing).some(k=>REFUND_ITEMS.has(k)))RECIPES.splice(i,1)}
