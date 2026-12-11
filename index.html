@@ -787,6 +787,9 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #gameRoot .g-sec{margin-bottom:14px}
 #gameRoot .g-sech{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;font-size:12px;color:var(--text);font-weight:600;margin-bottom:6px}
 #gameRoot .g-sech .dim{font-weight:400;font-size:11px}
+.g-ovlist{list-style:none;margin:6px 0 0;padding:0;max-height:240px;overflow-y:auto;font-size:12px}
+.g-ovlist li{display:flex;justify-content:space-between;gap:12px;padding:3px 2px;border-bottom:1px solid rgba(128,128,128,.15)}
+.g-ovlist li b{font-weight:600;white-space:nowrap}
 #gameRoot .g-sub{font-size:11px;line-height:16px;color:var(--dim);font-weight:600;margin:10px 0 4px}
 #gameRoot .g-vault{padding:12px 14px;border:1px solid var(--line);border-radius:9px;background:var(--panel2)}
 #gameRoot .g-vault-top{display:flex;align-items:baseline;justify-content:flex-start;gap:6px}
@@ -4480,7 +4483,7 @@ function rollLoot(star,source,monsterGrade=null,areaObj=null,minutes=null,mercN=
   // 탐색 기능: 레벨당 1% 확률로 한 등급 위 아이템 (그 등급에 후보가 없으면 원래 등급)
   if(upP>0&&rnd()<upP){const i=SEARCH_ORDER.indexOf(g);if(i>=0&&i<SEARCH_ORDER.length-1&&!(category==="소모품:요리"&&SEARCH_ORDER[i+1]!==g&&SEARCH_ORDER.indexOf(SEARCH_ORDER[i+1])>SEARCH_ORDER.indexOf(GATHER_FOOD_MAX)))n=pickItem(category,SEARCH_ORDER[i+1],tag,src)}
   if(!n)n=pickItem(category,g,tag,src);
-  if(n){out.push(n);if(doubleP>0&&rnd()<doubleP){const n2=pickItem(category,g,tag,src);if(n2)out.push(n2)}}};
+  if(n){out.push(n);if(doubleP>0&&src!=="dungeonChest"&&source!=="dungeonChest"&&rnd()<doubleP){const n2=pickItem(category,g,tag,src);if(n2)out.push(n2)}}};
  if(source==="fieldNamed"){
   add("재료");
   if(rnd()<.30)add("장비");
@@ -6390,7 +6393,7 @@ function guildWarehouseHtml(g){
  </div>
  <div class="g-sec">
   <div class="g-sech">내 소지품 <span class="dim" id="gInvCount">${esc(guildInvCountText(g))}</span></div>
-  <div class="g-cost" style="margin:-2px 0 6px">넣을 곳: <b>${esc(curStore?curStore.name:"창고1")}</b> · 위 창고 탭을 눌러 변경</div>
+  <div class="g-nav" style="margin:-2px 0 6px"><span class="g-cost">넣을 곳: <b>${esc(curStore?curStore.name:"창고1")}</b> · 위 창고 탭을 눌러 변경</span>${(()=>{const ov=guildOverlapRows(g);return `<button class="sm2" data-gdepall title="이 창고에 이미 있는 아이템과 같은 소지품을 모두 넣습니다" ${ov.length&&guildPerm(g,"warehouseDeposit")?"":"disabled"}>겹치는 아이템 모두 넣기${ov.length?` (${ov.length}종)`:""}</button>`})()}</div>
   ${guildInvTabsHtml()}
   <div style="margin:8px 0 4px"><input type="search" class="g-search" id="gInvSearch" maxlength="20" placeholder="내 소지품 검색" autocomplete="off" value="${esc(guildView.invQuery||"")}" aria-label="길드 창고 내 소지품 검색"></div>
   <div id="gInvListWrap">${guildInvListHtml(g)}</div>
@@ -6455,7 +6458,7 @@ async function refreshGuildOnline(members){
 function guildClick(e){
  if(!gameAlive)return;
  {const t=e.target.closest("[data-gitab]");if(t){guildView.invTab=t.dataset.gitab;document.querySelectorAll("#gInvTabs .tab").forEach(x=>x.setAttribute("aria-selected",x.dataset.gitab===guildView.invTab));guildInvRefresh();return}}
- const b=e.target.closest("[data-gtab],[data-gnmode],[data-gnpage],[data-gnprev],[data-gnnext],[data-gnview],[data-gncancel],[data-gnotice],[data-gpmode],[data-gppage],[data-gpprev],[data-gpnext],[data-gpview],[data-gpcancel],[data-gpost],[data-gvaultin],[data-gvaultout],[data-gwh],[data-gwhrename],[data-gwhrestore],[data-gwinfo],[data-gwinfokey],[data-giinfo],[data-giinfoidx],[data-gdep],[data-gdepi],[data-gwit],[data-gwitkey],[data-gwexpand],[data-gaccept],[data-greject],[data-gmember],[data-gkick],[data-gdetails],[data-gsettings],[data-gleave],[data-gdisband]");
+ const b=e.target.closest("[data-gtab],[data-gnmode],[data-gnpage],[data-gnprev],[data-gnnext],[data-gnview],[data-gncancel],[data-gnotice],[data-gpmode],[data-gppage],[data-gpprev],[data-gpnext],[data-gpview],[data-gpcancel],[data-gpost],[data-gvaultin],[data-gvaultout],[data-gwh],[data-gwhrename],[data-gwhrestore],[data-gwinfo],[data-gwinfokey],[data-giinfo],[data-giinfoidx],[data-gdep],[data-gdepi],[data-gdepall],[data-gwit],[data-gwitkey],[data-gwexpand],[data-gaccept],[data-greject],[data-gmember],[data-gkick],[data-gdetails],[data-gsettings],[data-gleave],[data-gdisband]");
  if(!b)return;const g=guildView.data;if(!g)return;
  if(b.dataset.gtab){guildView.tab=b.dataset.gtab;guildView.page=0;guildView.noticeMode="view";guildView.noticeIndex=0;guildView.noticePage=0;guildView.postMode="list";guildView.postIndex=0;guildView.postPage=0;if(guildView.tab==="warehouse"){guildView.whRecent=[];guildView.invRecent=[];guildView.whQuery="";guildView.invQuery=""}guildRender();return}
  if(b.dataset.gnmode){guildView.noticeMode=b.dataset.gnmode;if(guildView.noticeMode==="view")guildView.noticeIndex=0;guildRender();return}
@@ -6481,6 +6484,7 @@ function guildClick(e){
  if(b.dataset.gwinfo!=null){const n=decodeURIComponent(b.dataset.gwinfo),stores=guildWhStores(g),si=guildWhStoreIndex(stores),st=stores[si],list=gArr(st&&st.items).filter(guildWhValid);const it=list.find(v=>nm(v)===n);showItem(it!=null?it:n);return}
  if(b.dataset.giinfo!=null){const n=decodeURIComponent(b.dataset.giinfo);const idx=me.inv.findIndex(x=>nm(x)===n);if(idx>=0)showItem(me.inv[idx],idx);else showItem(n);return}
  if(b.dataset.giinfoidx!=null){const idx=+b.dataset.giinfoidx;if(me.inv[idx]!=null)showItem(me.inv[idx],idx);return}
+ if(b.dataset.gdepall!=null){guildDepositOverlap();return}
  if(b.dataset.gdep!=null){guildDeposit(decodeURIComponent(b.dataset.gdep));return}
  if(b.dataset.gdepi!=null){guildDepositIndex(+b.dataset.gdepi);return}
  if(b.dataset.gwitkey!=null){guildWithdrawKey(b.dataset.gwitkey);return}
@@ -6571,6 +6575,51 @@ async function depositGuildItems(name,qty){
   const moved=removed.length||added;
   guildWhLog(guildView.gid,"in",`${name} ×${moved}`);
   toast(moved<n?`${name} ×${moved}만 창고에 넣었습니다. ${n-moved}개는 소지품에 남았습니다.`:`${name} ×${moved}을(를) 창고에 넣었습니다.`);
+ }finally{guildDepositBusy=false}
+}
+// 2026-12-11 겹치는 아이템 모두 넣기: 현재 창고에 이미 쌓여 있는 소모품·재료와 같은 이름의 소지품을 한 번에 넣는다(장비 제외, 칸 추가 없음)
+function guildOverlapRows(g){
+ const stores=guildWhStores(g||guildView.data),st=stores[guildWhStoreIndex(stores)];
+ const inWh=new Set(gArr(st&&st.items).filter(guildWhValid).filter(stackItem).map(x=>nm(x)));
+ const m=new Map();
+ for(const x of me.inv)if(stackItem(x)&&inWh.has(nm(x)))m.set(nm(x),(m.get(nm(x))||0)+1);
+ return [...m].map(([n,q])=>({n,q}));
+}
+function guildDepositOverlap(){
+ if(guildDownBlock("창고"))return;
+ const g=guildView.data;if(!g)return;
+ if(!guildPerm(g,"warehouseDeposit"))return toast("창고에 물건을 넣을 권한이 없습니다.");
+ const rows=guildOverlapRows(g);
+ if(!rows.length)return toast("창고에 있는 아이템과 겹치는 소지품이 없습니다.");
+ const stores=guildWhStores(g),st=stores[guildWhStoreIndex(stores)];
+ pop("겹치는 아이템 모두 넣기",`<p><b>${esc(st?st.name:"창고1")}</b>에 이미 있는 아이템과 같은 소지품을 모두 넣습니다.</p><ul class="g-ovlist">${rows.map(r=>`<li><span>${esc(r.n)}</span><b>×${r.q}</b></li>`).join("")}</ul>`,[{t:"모두 넣기",c:"",fn:()=>depositGuildOverlap()},{t:"취소"}]);
+}
+async function depositGuildOverlap(){
+ if(guildDownBlock("창고"))return;
+ if(!guildView.data)return;
+ if(!guildPerm(guildView.data,"warehouseDeposit"))return toast("창고에 물건을 넣을 권한이 없습니다.");
+ if(guildDepositBusy)return toast("처리 중입니다. 잠시만 기다려 주세요.");
+ guildDepositBusy=true;
+ try{
+  const stores=await ensureGuildWhStores(guildView.gid,guildView.data);
+  if(!stores)return toast("창고 정보를 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.");
+  const idx=guildWhStoreIndex(stores),store=stores[idx];
+  const want=new Map();for(const x of me.inv)if(stackItem(x))want.set(nm(x),(want.get(nm(x))||0)+1);
+  let ok=false,nextItems=null,added=new Map();
+  try{const res=await runTransaction(ref(realtimeDB,"guilds/"+guildView.gid+"/warehouse/stores/"+idx+"/items"),arr=>{added=new Map();const list=gArr(arr).filter(guildWhValid),inWh=new Set(list.filter(stackItem).map(x=>nm(x)));for(const [n,q] of want)if(inWh.has(n)){for(let i=0;i<q;i++)list.push(n);added.set(n,q)}if(!added.size)return;nextItems=list;return list});ok=!!res.committed;if(ok){const v=res.snapshot&&res.snapshot.val();if(v!=null)nextItems=gArr(v).filter(guildWhValid)}}catch(e){ok=false}
+  if(!ok||!added.size)return toast("창고에 있는 아이템과 겹치는 소지품이 없습니다.");
+  const moved=[];
+  for(const [n,q] of added){const r=takeItems(n,q);if(r.length<q)console.warn("guild overlap remove mismatch",n,q,r.length);moved.push(`${n} ×${r.length||q}`);whTouchRecent(guildView.whRecent,`s:${n}`)}
+  if(guildView.data&&nextItems){
+   store.items=nextItems;
+   const gd=guildView.data;gd.warehouse=gd.warehouse&&typeof gd.warehouse==="object"?gd.warehouse:{};
+   gd.warehouse.stores=stores;gd.warehouse.level=Math.max(0,stores.length-1);
+  }
+  bag();
+  if(guildView.open)try{guildRender()}catch(e){}
+  try{opts.save(cp(snap()))}catch(e){}
+  guildWhLog(guildView.gid,"in",moved.join(", "));
+  toast(`${added.size}종을 창고에 넣었습니다.`);
  }finally{guildDepositBusy=false}
 }
 async function guildDepositIndex(idx){
@@ -7222,7 +7271,7 @@ const petLookKind=p=>p&&p.species==="고양이"?"cat":"dog";
 const petImgSrc=p=>p&&okLookImg(p.lookImg)?p.lookImg:p&&p.species==="고양이"?lookSrc("cat",p.look,"icons/cat.png"):lookSrc("dog",p&&p.look,"icons/dog.png");
 function pickDogLook(cur,title,cb,lock){return pickLook("dog",cur,title,cb,lock)}
 // 2026-11-28: 강아지·고양이·비행선은 [+]로 직접 이미지 업로드 가능 — 128px로 줄여 dataURL(lookImg)로 캐릭터에 저장. 기본 외형을 고르면 lookImg는 지움.
-const LOOK_CUSTOM_KINDS=["dog","cat","airship"];
+const LOOK_CUSTOM_KINDS=["dog","cat","airship","horse"]; // 2026-12-10 말 추가
 function lookImgFromFile(file){return new Promise((res,rej)=>{
  if(!file||!/^image\//.test(file.type))return rej(new Error("이미지 파일이 아닙니다."));
  const url=URL.createObjectURL(file),im=new Image();
@@ -7294,7 +7343,7 @@ function adoptPet(species,name,look,lookImg){
      </article>`;}
     return `<article class="petcard">
       <div class="petcard-head">
-       <button type="button" class="pet-icon" data-vlook="${i}" title="외형 바꾸기" aria-label="외형 바꾸기"><img src="${lookSrc("horse",v.look,img(v.type))}" alt=""></button>
+       <button type="button" class="pet-icon" data-vlook="${i}" title="외형 바꾸기" aria-label="외형 바꾸기"><img src="${okLookImg(v.lookImg)?v.lookImg:lookSrc("horse",v.look,img(v.type))}" alt=""></button>
        <div class="pet-id"><div class="pet-name-row"><span class="pet-name">${esc(v.name)}</span><button class="pet-rename" data-rn="${i}" title="이름 변경" aria-label="이름 변경">✎</button></div><span class="pet-species">${esc(v.type)}</span></div>
       </div>
       <div class="pet-stats">
@@ -10921,7 +10970,7 @@ $("buyHorse").onclick=()=>{
  if(!starvationActionCost())return;
  me.gold-=700;const nh={type:"말",name:"말",tier:0};me.vehicles.push(nh);
  bag();rideRender();try{opts.save(cp(snap()))}catch(e){}
- pickLook("horse",0,"말 외형 고르기",l=>{nh.look=l;rideRender();try{opts.save(cp(snap()))}catch(e){}modal("말 구입","말 1마리를 구입했습니다. 동행에서 이름과 외형을 바꿀 수 있습니다.")},true);
+ pickLook("horse",0,"말 외형 고르기",(l,im)=>{if(im&&okLookImg(im)){nh.lookImg=im;delete nh.look}else nh.look=l;rideRender();try{opts.save(cp(snap()))}catch(e){}modal("말 구입","말 1마리를 구입했습니다. 동행에서 이름과 외형을 바꿀 수 있습니다.")},true);
 };
 function stableBuyMax(n){
  const goldMax=Math.floor((+me.gold||0)/10);
