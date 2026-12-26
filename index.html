@@ -1108,6 +1108,30 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 @media (max-width:820px){#gameRoot .titles-body{grid-template-columns:1fr}#gameRoot .titles-list{max-height:380px}#gameRoot .title-detail{position:static}}
 
 </style>
+<style>
+/* 2026-12-26 GM 채팅 삭제 버튼 */
+#gameRoot .msg .msg-del{margin-left:4px;padding:0 5px;border:0;background:none;color:var(--debuff,#c33);font-size:14px;line-height:1;cursor:pointer;opacity:0;vertical-align:middle}
+#gameRoot .msg:hover .msg-del,#gameRoot .msg .msg-del:focus-visible{opacity:.85}
+@media (hover:none){#gameRoot .msg .msg-del{opacity:.55}}
+.chat-del-pv{margin-top:8px;padding:8px 10px;border-radius:6px;background:var(--panel2,rgba(0,0,0,.05));font-size:13px;word-break:break-all}
+</style>
+<style>
+/* 2026-12-26 관리자 초대코드 */
+.inv-new{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.inv-new label{display:flex;align-items:center;gap:6px;font-size:13px}
+.inv-list{max-height:55vh;overflow:auto}
+.inv-bulk{margin-top:8px;font-size:13px}
+.inv-bulk summary{cursor:pointer}
+.inv-bulk textarea{display:block;width:100%;margin:6px 0;font-family:monospace}
+.inv-row{padding:10px 0;border-bottom:1px solid var(--line)}
+.inv-row.off{opacity:.55}
+.inv-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.inv-code{font-family:monospace;font-size:15px;font-weight:700;letter-spacing:.08em}
+.inv-n{font-size:12px;font-weight:600}
+.inv-tag{font-size:11px;padding:1px 6px;border-radius:999px;background:var(--line)}
+.inv-at{margin-left:auto}
+.inv-act{margin-top:6px;gap:6px;flex-wrap:wrap}
+</style>
 </head>
 <body>
 <div class="wrap" id="authRoot"><button class="themebtn">다크 모드</button><div id="app" style="width:100%;display:flex;justify-content:center"><div class="card center"><div class="dim">불러오는 중…</div></div></div></div>
@@ -1681,6 +1705,19 @@ delAcc:uid=>remove(ref(realtimeDB,"accounts/"+uid)),
  listAcc:async()=>{const s=await get(ref(realtimeDB,"accounts"));const v=s.val()||{};return Object.entries(v).map(([id,a])=>({id,...(a||{})}))},
  listBan:async()=>{const s=await get(ref(realtimeDB,"bans"));const v=s.val()||{};return Object.entries(v).map(([id,b])=>({id,...(b||{})}))},
  freeLoginId:id=>id?remove(ref(realtimeDB,"usernames/"+String(id).toLowerCase())):Promise.resolve(),
+ // 2026-12-26 초대코드: invites/{CODE}={max,used,at,by,memo,uses:{uid:{at,id}}}. 가입자는 used+1과 uses/{자기uid}를 한 번에 쓴다(규칙이 숫자·중복을 검사).
+ claimInvite:async(code,uid,loginId)=>{
+  for(let i=0;i<2;i++){
+   let v=null;try{const s=await get(ref(realtimeDB,"invites/"+code));v=s.exists()?s.val():null}catch(e){return {ok:false,msg:"초대코드를 확인하지 못했어요. 잠시 후 다시 시도해 주세요."}}
+   if(!v)return {ok:false,msg:"존재하지 않는 초대코드입니다."};
+   if(v.disabled)return {ok:false,msg:"사용이 중지된 초대코드입니다."};
+   const used=Math.max(0,+v.used||0),max=Math.max(1,+v.max||1);
+   if(used>=max)return {ok:false,msg:"이미 사용이 끝난 초대코드입니다."};
+   try{await update(ref(realtimeDB),{["invites/"+code+"/used"]:used+1,["invites/"+code+"/uses/"+uid]:{at:Date.now(),id:String(loginId||"")}});return {ok:true}}catch(e){console.warn("claimInvite",e)}
+  }
+  return {ok:false,msg:"초대코드를 사용하지 못했어요. 이미 사용됐거나 Firebase 규칙을 확인해야 합니다."};
+ },
+ listInvites:async()=>{const s=await get(ref(realtimeDB,"invites"));const v=s.val()||{};return Object.entries(v).map(([code,x])=>({code,...(x||{})}))},
  getProfile:async uid=>{const s=await get(ref(realtimeDB,"profiles/"+uid));return s.exists()?s.val():null},
  setProfile:(uid,v)=>set(ref(realtimeDB,"profiles/"+uid),v),
  delProfile:uid=>remove(ref(realtimeDB,"profiles/"+uid)),
@@ -1716,6 +1753,27 @@ function authEmail(id){return id.toLowerCase()+"@everfall.game"}
 function login(){let keepPref=true;try{keepPref=localStorage.getItem("everfall_keep_login")!=="0"}catch(e){}app(`<div class="card center"><h1 class="brand">Everfall</h1><div class="dim" style="margin-top:8px">무너진 세계에서 살아남아라</div><div class="stack" style="margin-top:32px;text-align:left;gap:16px"><div class="field"><h3 style="margin:0">아이디</h3><input type="text" id="lid" placeholder="아이디를 입력하세요" autocomplete="username"></div><div class="field"><h3 style="margin:0">비밀번호</h3><input type="password" id="lpw" placeholder="비밀번호를 입력하세요" autocomplete="current-password"></div><label style="display:flex;align-items:center;gap:8px;font-size:13px;color:var(--dim);cursor:pointer"><input type="checkbox" id="keepLogin" ${isIOS()||keepPref?"checked":""}${isIOS()?" disabled":""} style="width:16px;height:16px;accent-color:var(--accent)"> 로그인 유지</label></div><div class="err" id="err" style="margin-top:12px;text-align:left;font-size:12px;line-height:18px;color:var(--bad)"></div><div class="stack" style="margin-top:20px;gap:8px"><button class="btn big" id="doLogin">로그인</button><button class="btn alt big" id="toSignup">회원가입</button></div><div class="dim sm" style="margin-top:16px">이메일 없이 아이디와 비밀번호만으로 가입할 수 있어요.</div><button type="button" class="admin-link" id="toAdmin">관리자 페이지</button></div>`);$("doLogin").onclick=doLogin;$("toSignup").onclick=()=>go("signup");$("toAdmin").onclick=()=>go("adminLogin");[$("lid"),$("lpw")].forEach(i=>i.onkeydown=e=>{if(e.key==="Enter")doLogin()})}
 async function doLogin(){const e=$("err"),id=$("lid").value.trim(),pw=$("lpw").value;e.textContent="";if(!/^[A-Za-z0-9]{4,12}$/.test(id)||!pw){e.textContent="아이디와 비밀번호를 확인해 주세요.";return}const keep=$("keepLogin")?$("keepLogin").checked:true;try{localStorage.setItem("everfall_keep_login",keep?"1":"0")}catch(_){} $("doLogin").disabled=true;try{await applyPersistence(keep);const c=await signInWithEmailAndPassword(auth,authEmail(id),pw);me={uid:c.user.uid,name:id,admin:false};await enter()}catch(x){e.textContent="아이디 또는 비밀번호가 올바르지 않습니다.";$("doLogin").disabled=false}}
 function signup(){app(`<div class="card center"><h1 class="brand">Everfall</h1><div class="dim" style="margin-top:8px">회원가입</div><div class="stack" style="margin-top:32px;text-align:left;gap:16px"><div class="field"><h3 style="margin:0">아이디 (영문·숫자 4~12자)</h3><input type="text" id="sid" maxlength="12" autocomplete="username" placeholder="아이디를 입력하세요"></div><div class="field"><h3 style="margin:0">비밀번호 (8자 이상)</h3><input type="password" id="sp1" autocomplete="new-password" placeholder="비밀번호를 입력하세요"></div><div class="field"><h3 style="margin:0">비밀번호 확인</h3><input type="password" id="sp2" autocomplete="new-password" placeholder="비밀번호를 다시 입력하세요"></div></div><div class="err" id="err" style="margin-top:12px;text-align:left;font-size:12px;line-height:18px;color:var(--bad)"></div><div class="stack" style="margin-top:20px;gap:8px"><button class="btn big" id="sgo">가입하기</button><button class="btn alt big" id="sbk">취소</button></div><div class="dim sm" style="margin-top:16px">이메일 없이 아이디와 비밀번호만 사용합니다. 비밀번호를 잊으면 복구가 어려우니 안전하게 보관해 주세요.</div></div>`);$("sbk").onclick=()=>go("login");$("sgo").onclick=doSignup}
+// 2026-12-26 초대코드: 캐릭터 생성 화면에 들어가려면 초대코드가 필요하다(계정당 한 번, acc.invite에 기록).
+// 코드는 대문자·숫자(헷갈리는 0/O·1/I/L 제외) 8자. 대소문자·공백·하이픈은 무시. 링크 ?invite=코드 로 들어오면 자동 입력.
+// INVITE_CUTOFF 이전에 만든 계정(createdAt 기준, 기존 유저)은 코드 없이 캐릭터를 다시 만들 수 있다.
+const INVITE_CHARS="ABCDEFGHJKMNPQRSTUVWXYZ23456789",INVITE_CUTOFF=1798275600000; // 2026-12-26 18:00 KST — Firebase 규칙(accounts/$uid/character)과 같은 값
+const inviteParam=()=>{try{const q=new URLSearchParams(location.search).get("invite");return q?normInvite(q):""}catch(e){return ""}};
+const needInvite=()=>!!acc&&!acc.invite&&!((+acc.createdAt||0)>0&&(+acc.createdAt)<INVITE_CUTOFF);
+function inviteGate(){app(`<div class="card center"><h1 class="brand">Everfall</h1><div class="dim" style="margin-top:8px">초대코드 입력</div><div class="stack" style="margin-top:28px;text-align:left;gap:16px"><p class="dim sm" style="margin:0">캐릭터를 만들려면 초대코드가 필요해요. 초대해 준 사람에게 받은 코드를 입력해 주세요.</p><div class="field"><h3 style="margin:0">초대코드</h3><input type="text" id="icode" maxlength="16" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="초대받은 코드를 입력하세요" style="text-transform:uppercase;letter-spacing:.08em" value="${esc(inviteParam())}"></div></div><div class="err" id="err" style="margin-top:12px;text-align:left;font-size:12px;line-height:18px;color:var(--bad)"></div><div class="stack" style="margin-top:20px;gap:8px"><button class="btn big" id="igo">확인</button><button class="btn alt big" id="ibk">로그아웃</button></div></div>`);
+ $("ibk").onclick=async()=>{try{resumeSet(false)}catch(e){}try{await releaseSession()}catch(e){}try{await signOut(auth)}catch(e){}me={uid:null,name:"",admin:false};acc=null;go("login")};
+ $("icode").onkeydown=e=>{if(e.key==="Enter")$("igo").click()};
+ $("igo").onclick=async()=>{const e=$("err"),code=normInvite($("icode").value);e.textContent="";
+  if(!code){e.textContent="초대코드를 입력해 주세요.";return}
+  if(!/^[A-Z0-9]{4,16}$/.test(code)){e.textContent="초대코드 형식이 올바르지 않습니다.";return}
+  $("igo").disabled=true;
+  const inv=await S.claimInvite(code,me.uid,acc&&acc.loginId);
+  if(!inv.ok){e.textContent=inv.msg;$("igo").disabled=false;return}
+  const at=Date.now();try{await S.updAcc(me.uid,{invite:code,inviteAt:at})}catch(x){console.warn("invite save",x)}
+  if(acc){acc.invite=code;acc.inviteAt=at}
+  toast("초대코드를 확인했어요!");go("create")};
+}
+const normInvite=v=>String(v||"").toUpperCase().replace(/[\s-]/g,"");
+const newInviteCode=()=>{const a=new Uint32Array(8);crypto.getRandomValues(a);return Array.from(a,n=>INVITE_CHARS[n%INVITE_CHARS.length]).join("")};
 async function doSignup(){const e=$("err"),id=$("sid").value.trim(),p1=$("sp1").value,p2=$("sp2").value;e.textContent="";if(!/^[A-Za-z0-9]{4,12}$/.test(id)){e.textContent="아이디는 영문·숫자 4~12자로 입력해 주세요.";return}if(p1.length<8){e.textContent="비밀번호는 8자 이상이어야 합니다.";return}if(p1!==p2){e.textContent="비밀번호 확인이 일치하지 않습니다.";return}$("sgo").disabled=true;let user=null;try{const c=await createUserWithEmailAndPassword(auth,authEmail(id),p1);user=c.user;const ok=await S.claimLoginId(id,user.uid);if(!ok){await deleteUser(user);e.textContent="이미 사용 중인 아이디입니다.";$("sgo").disabled=false;return}me={uid:user.uid,name:id,admin:false};acc={createdAt:Date.now(),character:null,loginId:id};await S.updAcc(me.uid,acc);toast("가입이 완료됐어요!");go("create")}catch(x){e.textContent=x.code==="auth/email-already-in-use"?"이미 사용 중인 아이디입니다.":"가입에 실패했어요. Firebase 설정을 확인해 주세요.";$("sgo").disabled=false}}
 function kit(job="모험가"){
  const k=jobKitData(job),d=(n,dur,max)=>({n,dur,max}),inv=[];
@@ -1913,6 +1971,7 @@ function statusDefOf(x){return STATUS_DB[x]||STATUS_BY_NAME[x]||(x&&STATUS_DB[x.
 
 const used=()=>draft.stats.reduce((a,b)=>a+b,0)-BASE*STATS.length;
 function create(){
+ if(needInvite())return inviteGate();
  draft={name:"",origin:ORIGINS[0],job:"기사",avatar:"",avatarColor:null,photo:null,traits:[],stats:STATS.map(()=>BASE)};
  app(`<div class="card wide"><h2>캐릭터 생성</h2><div class="cols"><div>
   <h3>이름 (한글·영문·숫자·공백 2~8자)</h3><input type="text" id="nm" maxlength="8" placeholder="캐릭터 이름">
@@ -2072,6 +2131,51 @@ async function sendAdminNote(accounts,targetId){
  if(targetId){const t=(accounts||[]).find(a=>a.id===targetId);toast(fail?`쪽지 발송에 실패했습니다. Firebase 규칙을 확인해 주세요.`:`${adminAccountName(t)}에게 쪽지를 보냈습니다.`)}
  else toast(fail?`${ok}명에게 보냈습니다. ${fail}명은 실패했습니다.`:`${ok}명에게 쪽지를 보냈습니다.`);
 }
+// 2026-12-26 관리자: 초대코드 만들기·목록·복사·사용 중지·삭제
+async function openInvites(accs){
+ admPop("초대코드",`<p class="dim">불러오는 중…</p>`,[{t:"닫기"}],true);
+ let list=[];try{list=await S.listInvites()}catch(e){admPop("초대코드",`<p style="color:var(--bad)">초대코드를 불러오지 못했습니다. Firebase 규칙의 invites 읽기 권한(관리자)을 확인해 주세요.</p>`,[{t:"닫기"}],true);return}
+ list.sort((a,b)=>(+b.at||0)-(+a.at||0));
+ const who=u=>{const a=(accs||[]).find(x=>x.id===u);return a?(a.loginId||(a.character&&a.character.name)||u.slice(0,8)):("UID "+String(u).slice(0,8))};
+ const link=c=>location.origin+location.pathname+"?invite="+c;
+ const rows=list.map(v=>{const used=+v.used||0,max=Math.max(1,+v.max||1),done=used>=max,uses=Object.entries(v.uses||{}).sort((a,b)=>(+a[1].at||0)-(+b[1].at||0));
+  return `<div class="inv-row${done||v.disabled?" off":""}"><div class="inv-top"><code class="inv-code">${esc(v.code)}</code><span class="inv-n">${used}/${max}회</span>${v.disabled?`<span class="inv-tag">중지</span>`:done?`<span class="inv-tag">사용 완료</span>`:""}${v.memo?`<span class="dim sm">${esc(v.memo)}</span>`:""}<span class="dim sm inv-at">${v.at?fmt(v.at):""}</span></div>
+  ${uses.length?`<div class="dim sm">가입: ${uses.map(([u,x])=>esc((x&&x.id)||who(u))).join(", ")}</div>`:""}
+  <div class="row inv-act"><button type="button" class="btn alt sm" data-inv-copy="${esc(v.code)}">코드 복사</button><button type="button" class="btn alt sm" data-inv-link="${esc(v.code)}">링크 복사</button>${done?"":`<button type="button" class="btn alt sm" data-inv-off="${esc(v.code)}" data-on="${v.disabled?1:0}">${v.disabled?"다시 사용":"사용 중지"}</button>`}<button type="button" class="btn alt sm" data-inv-del="${esc(v.code)}">삭제</button></div></div>`}).join("");
+ admPop("초대코드",`<div class="inv-new"><input type="text" id="invMemo" maxlength="30" placeholder="메모 (누구에게 줄 코드인지)" style="flex:1;min-width:140px"><button type="button" class="btn sm" data-inv-make>새 코드 만들기 (1회용)</button></div>
+ <details class="inv-bulk"><summary>코드 한꺼번에 등록 (엑셀에서 붙여넣기)</summary><textarea id="invBulk" rows="5" placeholder="초대코드를 붙여넣으세요. 줄바꿈·쉼표·공백으로 구분합니다."></textarea><button type="button" class="btn sm" data-inv-bulk>등록</button></details>
+ <p class="dim sm" style="margin:6px 0 10px">초대코드가 있어야 캐릭터 생성 화면에 들어갈 수 있습니다(계정당 한 번). 링크로 들어오면 코드가 자동으로 입력됩니다. 2026-12-26 18:00 전에 만든 계정은 코드가 필요 없습니다.</p>
+ <div class="inv-list">${rows||`<div class="dim" style="padding:12px 0">아직 만든 초대코드가 없습니다.</div>`}</div>`,[{t:"닫기"}],true);
+ const body=admPopEl&&admPopEl.querySelector(".adm-pop-body");if(!body)return;
+ const copy=async t=>{try{await navigator.clipboard.writeText(t);toast("복사했습니다: "+t)}catch(e){prompt("복사해서 사용하세요",t)}};
+ body.addEventListener("click",async e=>{
+  const b=e.target.closest("button");if(!b)return;
+  if(b.hasAttribute("data-inv-make")){
+   const max=1,memo=String($("invMemo").value||"").trim().slice(0,30);
+   b.disabled=true;
+   try{let code="";for(let i=0;i<5;i++){const c=newInviteCode();const s=await get(ref(realtimeDB,"invites/"+c));if(!s.exists()){code=c;break}}
+    if(!code)throw new Error("dup");
+    await set(ref(realtimeDB,"invites/"+code),{max,used:0,at:Date.now(),by:me.uid,...(memo?{memo}:{})});
+    await copy(code);openInvites(accs);
+   }catch(x){console.warn("invite make",x);b.disabled=false;toast("초대코드를 만들지 못했습니다. Firebase 규칙을 확인해 주세요.")}
+   return}
+  if(b.hasAttribute("data-inv-bulk")){
+   const codes=[...new Set(String($("invBulk").value||"").split(/[\s,;]+/).map(normInvite).filter(c=>/^[A-Z0-9]{4,16}$/.test(c)))];
+   if(!codes.length)return toast("등록할 코드가 없습니다.");
+   const have=new Set(list.map(v=>v.code)),add=codes.filter(c=>!have.has(c));
+   if(!add.length)return toast("모두 이미 등록된 코드입니다.");
+   b.disabled=true;const at=Date.now(),upd={};add.forEach(c=>{upd["invites/"+c]={max:1,used:0,at,by:me.uid}});
+   try{await update(ref(realtimeDB),upd);toast(`${add.length}개 등록${codes.length>add.length?` (이미 있던 ${codes.length-add.length}개 제외)`:""}`);openInvites(accs)}
+   catch(x){console.warn("invite bulk",x);b.disabled=false;toast("등록하지 못했습니다. Firebase 규칙을 확인해 주세요.")}
+   return}
+  if(b.dataset.invCopy)return copy(b.dataset.invCopy);
+  if(b.dataset.invLink)return copy(link(b.dataset.invLink));
+  if(b.dataset.invOff){try{await update(ref(realtimeDB,"invites/"+b.dataset.invOff),{disabled:b.dataset.on==="1"?null:true});openInvites(accs)}catch(x){toast("변경하지 못했습니다. Firebase 규칙을 확인해 주세요.")}return}
+  if(b.dataset.invDel){
+   if(b.dataset.arm!=="1"){b.dataset.arm="1";b.textContent="정말 삭제?";return}
+   try{await remove(ref(realtimeDB,"invites/"+b.dataset.invDel));openInvites(accs)}catch(x){toast("삭제하지 못했습니다. Firebase 규칙을 확인해 주세요.")}return}
+ });
+}
 async function admin(){
  if(!me.admin){go("login");return}
  app(`<div class="card"><div class="dim">회원 목록을 불러오는 중…</div></div>`);
@@ -2083,7 +2187,7 @@ async function admin(){
  const banMap=Object.fromEntries(bans.map(b=>[b.id,b]));let q="",open=null,arm=null;
  const nameOf=a=>a.loginId||(a.character&&a.character.name)||("UID "+String(a.id).slice(0,8));
  const draw=()=>{const list=accs.filter(a=>!q||(nameOf(a)+" "+(a.character?a.character.name:"")).toLowerCase().includes(q.toLowerCase()));
-  app(`<div class="card wide adm"><div class="top"><h2 style="margin:0">회원 관리 <span class="dim sm">관리자</span></h2><div class="row"><button class="btn alt sm" id="bugList">버그 제보${bugs.filter(r=>r.status!=="done").length?` <b class="adm-badge">${bugs.filter(r=>r.status!=="done").length}</b>`:""}</button><button class="btn alt sm" id="broadcastNote">모두에게 쪽지</button><button class="btn alt sm" id="grantPotions">회복 포션 20개 지급</button><button class="btn alt sm" id="patchDura">내구도 일괄 패치</button><button class="btn alt sm" id="rf">새로고침</button><button class="btn alt sm" id="lg">로그아웃</button><button class="btn alt sm" id="bk">돌아가기</button></div></div>
+  app(`<div class="card wide adm"><div class="top"><h2 style="margin:0">회원 관리 <span class="dim sm">관리자</span></h2><div class="row"><button class="btn alt sm" id="bugList">버그 제보${bugs.filter(r=>r.status!=="done").length?` <b class="adm-badge">${bugs.filter(r=>r.status!=="done").length}</b>`:""}</button><button class="btn alt sm" id="inviteBtn">초대코드</button><button class="btn alt sm" id="broadcastNote">모두에게 쪽지</button><button class="btn alt sm" id="grantPotions">회복 포션 20개 지급</button><button class="btn alt sm" id="patchDura">내구도 일괄 패치</button><button class="btn alt sm" id="rf">새로고침</button><button class="btn alt sm" id="lg">로그아웃</button><button class="btn alt sm" id="bk">돌아가기</button></div></div>
   <div class="chips"><span class="chip">전체 ${accs.length}명</span><span class="chip">캐릭터 보유 ${accs.filter(a=>a.character).length}명</span><span class="chip">정지 ${accs.filter(a=>banMap[a.id]).length}명</span></div>
   <input type="text" id="q" placeholder="계정 아이디 또는 캐릭터 이름 검색" value="${esc(q)}" style="margin-bottom:10px">
   <div class="tbl"><div class="mr hd"><span>계정</span><span>캐릭터</span><span>최근 접속</span><span>상태</span><span>관리</span></div>
@@ -2102,6 +2206,7 @@ async function admin(){
   $("lg").onclick=async()=>{resumeSet(false);if(game){try{game.saveNow&&game.saveNow()}catch(e){}try{game.stop()}catch(e){}game=null}$("gameRoot").hidden=true;$("authRoot").hidden=false;await releaseSession();await signOut(auth);me={uid:null,name:"",admin:false};acc=null;go("login")};
   $("rf").onclick=admin;
   $("broadcastNote").onclick=()=>openAdminNote(accs);
+  $("inviteBtn").onclick=()=>openInvites(accs);
   $("bugList").onclick=()=>openBugReports(accs,bugs,draw);
   $("grantPotions").onclick=grantPotions;
   $("patchDura").onclick=patchDurability;
@@ -10138,8 +10243,8 @@ document.addEventListener("everfall-theme",decorateNames);
 function render(){
  const lock=(cur==="notice"&&!me.isAdmin)||(cur==="guild"&&!me.guildId)||(cur==="party"&&!me.partyId)||!!me.downed||!!me.deadPending||(cur==="local"&&!!me.travel),noWhisper=cur==="whisper"&&!whisperUser;
  const msgs=(chatData[cur]||[]).filter(m=>cur==="notice"||cur==="whisper"||!me.blocked.includes(m.name)).map(m=>{
-  const realName=m.name||"무명",name=displayName(m.uid,realName),c=colorOf(m.c||(realName===me.name?me.color:"#CB3533")),sys=m.sys==="downed",canEdit=cur==="notice"&&me.isAdmin&&!!m.id,noProfile=isGmLabel(realName)||isGmLabel(name)||!m.uid,ttl=String(m.title||"").trim(),ttlHtml=ttl?`<span class="chat-title">「${esc(ttl)}」</span>`:"";
-  return `<div class="msg ${cur==="notice"?"notice":""} ${sys?"sys":""}${canEdit?" editable":""}"${canEdit?` data-msg-edit="${esc(m.id)}" role="button" tabindex="0" title="클릭해서 공지 수정"`:""}>${sys?`<span class="who">시스템</span>`:noProfile?`<span class="who" style="--name-color:${c}">${ttlHtml}${esc(name)}</span>`:`<span class="who js-name" data-uid="${esc(m.uid||"")}" data-u="${esc(realName)}" title="캐릭터 정보 보기" style="--name-color:${c}">${ttlHtml}${esc(name)}</span>`}<span class="txt">${esc(m.t)}</span>${cur==="notice"&&m.editedAt?'<span class="edited">(수정됨)</span>':""}<span class="when">${chatTime(m.at)}</span></div>`}).join("");
+  const realName=m.name||"무명",name=displayName(m.uid,realName),c=colorOf(m.c||(realName===me.name?me.color:"#CB3533")),sys=m.sys==="downed",canEdit=cur==="notice"&&me.isAdmin&&!!m.id,canDel=me.isAdmin&&!!m.id&&cur!=="whisper",noProfile=isGmLabel(realName)||isGmLabel(name)||!m.uid,ttl=String(m.title||"").trim(),ttlHtml=ttl?`<span class="chat-title">「${esc(ttl)}」</span>`:"";
+  return `<div class="msg ${cur==="notice"?"notice":""} ${sys?"sys":""}${canEdit?" editable":""}"${canEdit?` data-msg-edit="${esc(m.id)}" role="button" tabindex="0" title="클릭해서 공지 수정"`:""}>${sys?`<span class="who">시스템</span>`:noProfile?`<span class="who" style="--name-color:${c}">${ttlHtml}${esc(name)}</span>`:`<span class="who js-name" data-uid="${esc(m.uid||"")}" data-u="${esc(realName)}" title="캐릭터 정보 보기" style="--name-color:${c}">${ttlHtml}${esc(name)}</span>`}<span class="txt">${esc(m.t)}</span>${cur==="notice"&&m.editedAt?'<span class="edited">(수정됨)</span>':""}<span class="when">${chatTime(m.at)}</span>${canDel?`<button type="button" class="msg-del" data-msg-del="${esc(m.id)}" title="이 메시지 삭제 (GM)" aria-label="메시지 삭제">×</button>`:""}</div>`}).join("");
  const logEl=$("log");
  logEl.innerHTML=msgs?`<div class="log-inner">${msgs}</div>`:`<div class="dim" style="padding:8px">${noWhisper?"귓속말을 보낼 상대를 선택하세요.":"아직 메시지가 없습니다."}</div>`;
  logEl.scrollTop=logEl.scrollHeight;
@@ -10149,6 +10254,8 @@ function render(){
  $("inp").placeholder=(me.downed||me.deadPending)?"쓰러진 상태에서는 채팅할 수 없습니다.":(cur==="local"&&me.travel)?"이동 중에는 현장 채팅을 사용할 수 없습니다.":cur==="notice"?(me.isAdmin?"공지 입력… (Shift+Enter 줄바꿈 · 클릭 수정)":"공지는 관리자만 작성할 수 있어요"):cur==="guild"?(me.guildId?"길드원에게 메시지…":"길드에 가입해야 합니다."):cur==="party"?(me.partyId?"파티원에게 메시지…":"파티에 가입해야 합니다."):cur==="whisper"?(whisperUser?`${whisperUser.name}에게 귓속말…`:"귓속말 상대를 선택하세요"):"메시지 입력…";
  decorateNames()}
 $("log").onclick=e=>{
+ const del=e.target.closest("[data-msg-del]");
+ if(del){e.stopPropagation();if(me.isAdmin)askDeleteChat(del.dataset.msgDel);return}
  const ed=e.target.closest("[data-msg-edit]");
  if(ed){if(cur==="notice"&&me.isAdmin)openNoticeEdit(ed.dataset.msgEdit);return}
  const b=e.target.closest(".who");if(!b||cur==="notice")return;const tu=b.dataset.uid,tn=b.dataset.u;if(!tu&&!tn)return;if(isGmLabel(tn))return;openPlayerProfile(tu,tn)
@@ -10158,6 +10265,24 @@ $("log").onkeydown=e=>{
  const ed=e.target.closest("[data-msg-edit]");if(!ed)return;
  e.preventDefault();if(cur==="notice"&&me.isAdmin)openNoticeEdit(ed.dataset.msgEdit)
 };
+// 2026-12-26 GM: 채팅 메시지 하나 삭제(현장·세계·공지·길드·파티). 삭제하면 모든 접속자 화면에서 바로 사라진다(onValue).
+function askDeleteChat(mid){
+ if(!me.isAdmin)return toast("GM 계정만 채팅을 삭제할 수 있습니다.");
+ const tab=cur,path=chatPaths[tab]||chatPath(tab),m=(chatData[tab]||[]).find(x=>x.id===mid);
+ if(!m||!path||tab==="whisper")return toast("메시지를 찾을 수 없습니다.");
+ const who=m.sys==="downed"?"시스템":(m.name||"무명"),txt=String(m.t||"");
+ pop("채팅 삭제",`<p>이 메시지를 삭제할까요? 모든 사람의 채팅창에서 사라집니다.</p><div class="chat-del-pv"><b>${esc(who)}</b> ${esc(txt.length>120?txt.slice(0,120)+"…":txt)}<span class="dim sm"> · ${esc(chatTime(m.at))}</span></div>`,[{t:"삭제",c:"bad",fn:()=>deleteChatMsg(tab,path,mid)},{t:"취소"}]);
+}
+async function deleteChatMsg(tab,path,mid){
+ if(!me.isAdmin)return toast("GM 계정만 채팅을 삭제할 수 있습니다.");
+ try{
+  await remove(ref(realtimeDB,path+"/"+mid));
+  chatData[tab]=(chatData[tab]||[]).filter(x=>x.id!==mid);
+  if(tab==="notice")try{noticeSync()}catch(e){}
+  if(cur===tab)try{render()}catch(e){}
+  toast("메시지를 삭제했습니다.");
+ }catch(e){console.warn("chat delete",e);toast("메시지를 삭제하지 못했습니다. Firebase 규칙을 확인해 주세요.")}
+}
 function openNoticeEdit(mid){
  if(!me.isAdmin)return toast("GM 계정만 공지를 수정할 수 있습니다.");
  const m=(chatData.notice||[]).find(x=>x.id===mid);if(!m)return toast("공지를 찾을 수 없습니다.");
