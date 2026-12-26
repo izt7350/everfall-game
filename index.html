@@ -2215,7 +2215,7 @@ async function admin(){
  const banMap=Object.fromEntries(bans.map(b=>[b.id,b]));let q="",open=null,arm=null;
  const nameOf=a=>a.loginId||(a.character&&a.character.name)||("UID "+String(a.id).slice(0,8));
  const draw=()=>{const list=accs.filter(a=>!q||(nameOf(a)+" "+(a.character?a.character.name:"")).toLowerCase().includes(q.toLowerCase()));
-  app(`<div class="card wide adm"><div class="top"><h2 style="margin:0">회원 관리 <span class="dim sm">관리자</span></h2><div class="row"><button class="btn alt sm" id="bugList">버그 제보${bugs.filter(r=>r.status!=="done").length?` <b class="adm-badge">${bugs.filter(r=>r.status!=="done").length}</b>`:""}</button><button class="btn alt sm" id="inviteBtn">초대코드</button><button class="btn alt sm" id="broadcastNote">모두에게 쪽지</button><button class="btn alt sm" id="grantPotions">회복 포션 20개 지급</button><button class="btn alt sm" id="patchDura">내구도 일괄 패치</button><button class="btn alt sm" id="rf">새로고침</button><button class="btn alt sm" id="lg">로그아웃</button><button class="btn alt sm" id="bk">돌아가기</button></div></div>
+  app(`<div class="card wide adm"><div class="top"><h2 style="margin:0">회원 관리 <span class="dim sm">관리자</span></h2><div class="row"><button class="btn alt sm" id="bugList">버그 제보${bugs.filter(r=>r.status!=="done").length?` <b class="adm-badge">${bugs.filter(r=>r.status!=="done").length}</b>`:""}</button><button class="btn alt sm" id="inviteBtn">초대코드</button><button class="btn alt sm" id="broadcastNote">모두에게 쪽지</button><button class="btn alt sm" id="rf">새로고침</button><button class="btn alt sm" id="lg">로그아웃</button><button class="btn alt sm" id="bk">돌아가기</button></div></div>
   <div class="chips"><span class="chip">전체 ${accs.length}명</span><span class="chip">캐릭터 보유 ${accs.filter(a=>a.character).length}명</span><span class="chip">정지 ${accs.filter(a=>banMap[a.id]).length}명</span></div>
   <input type="text" id="q" placeholder="계정 아이디 또는 캐릭터 이름 검색" value="${esc(q)}" style="margin-bottom:10px">
   <div class="tbl"><div class="mr hd"><span>계정</span><span>캐릭터</span><span>최근 접속</span><span>상태</span><span>관리</span></div>
@@ -2236,8 +2236,6 @@ async function admin(){
   $("broadcastNote").onclick=()=>openAdminNote(accs);
   $("inviteBtn").onclick=()=>openInvites(accs);
   $("bugList").onclick=()=>openBugReports(accs,bugs,draw);
-  $("grantPotions").onclick=grantPotions;
-  $("patchDura").onclick=patchDurability;
   $("q").oninput=e=>{q=e.target.value;draw();const i=$("q");i.focus();i.setSelectionRange(q.length,q.length)};
   document.querySelectorAll("[data-a]").forEach(b=>b.onclick=()=>act(b.dataset.a,b.dataset.i));
   document.querySelectorAll("[data-char]").forEach(el=>el.onclick=()=>showChar(el.dataset.char))};
@@ -5707,7 +5705,7 @@ function openSettings(){const dark=isDark(),thNow=document.documentElement.datas
  <div class="row" style="justify-content:flex-end"><button type="button" class="btn sm" data-save-profile>프로필 저장</button></div>
  <h4 class="sh">효과음</h4><div class="srow2"><button class="mode" data-sfx="1" aria-pressed="${sfxOn}">켜기</button><button class="mode" data-sfx="0" aria-pressed="${!sfxOn}">끄기</button></div>
  <h4 class="sh">튜토리얼</h4><div class="row"><button type="button" class="btn alt sm" data-tutrestart>튜토리얼 다시 보기</button></div>
-  ${me.isAdmin?`<h4 class="sh">관리자</h4><div class="row"><button type="button" class="btn alt sm" data-clearchat>채팅 전체 초기화</button><button type="button" class="btn alt sm" data-gmspec>내 캐릭터 스펙 조정</button></div>`:""}
+  ${me.isAdmin?`<h4 class="sh">관리자</h4><div class="row"><button type="button" class="btn alt sm" data-gmspec>내 캐릭터 스펙 조정</button></div>`:""}
  <h4 class="sh">차단한 계정 (${me.blocked.length})</h4>${me.blocked.length?me.blocked.map((u,i)=>`<div class="row" style="padding:3px 0"><span>${esc(u)}</span><button class="sm2" data-ub="${i}">해제</button></div>`).join(""):`<span class="dim">차단한 계정이 없다.</span>`}
  <h4 class="sh">계정</h4><div class="row"><button type="button" class="btn alt sm" data-withdraw style="color:var(--bad)">회원 탈퇴</button></div>`,[{t:"닫기"}]);
  $("pb").onclick=e=>{const b=e.target.closest("button");if(!b)return;
@@ -9635,6 +9633,8 @@ function syncPresence(force){
   try{syncGround(true)}catch(e){}
   if(oldCont!==me.cont)subscribeChat("local");
  }
+ // 2026-12-26 GM 캐릭터는 접속 정보(presence)를 올리지 않는다 → 다른 사람의 '이 장소의 사람들'에 안 보임. 남아 있던 기록도 지운다.
+ if(me.isAdmin){if(force||moved){try{onDisconnect(presenceRef).cancel().catch(()=>{})}catch(e){}remove(presenceRef).catch(()=>{})}return}
  if(force||moved||Date.now()-presenceAt>30000){
   presenceAt=Date.now();
   const d=Object.fromEntries(Object.entries({name:me.name,cont:me.cont,area:me.area,sub:me.sub||"",day:me.day,at:presenceAt,c:me.color,downed:!!me.downed,downedUntil:me.downed?me.downed.until:0}).filter(([,v])=>v!==undefined));
@@ -9663,6 +9663,7 @@ const downedLive=(d,now=Date.now())=>!!d&&+d.until>now&&!d.dead&&!d.revive;
 function rosterEntries(){
  const now=Date.now();
  let list=presenceList.filter(p=>p.uid===uid||presVisible(p,now)).map(p=>p.uid===uid?{...p,off:false,at:now}:p);
+ if(me.isAdmin&&!list.some(p=>p.uid===uid))list.unshift({uid,name:me.name,day:me.day,at:now,c:me.color,off:false}); // GM 본인 화면에는 자기 자신 표시
  Object.entries(downedMap).forEach(([id,d])=>{
   if(!downedLive(d,now))return;
   if(d.cont!==me.cont||d.area!==me.area)return;
