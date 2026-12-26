@@ -1805,7 +1805,8 @@ async function enter(){const errEl=$("err");if(errEl)errEl.textContent="";
   me.admin=await S.getAdmin(me.uid).catch(()=>false);
   await claimSession();
   acc=await S.getAcc(me.uid);
-  if(!acc){acc={createdAt:Date.now(),character:null,loginId:me.name};await S.updAcc(me.uid,{createdAt:acc.createdAt,loginId:me.name}).catch(e=>console.warn("acc init",e))} // 2026-12-26 계정 정보가 없는 로그인(가입 도중 실패 등) 복구if(acc.character)acc.character=norm(acc.character);acc.lastLogin=Date.now();acc.session={sid:SESSION_ID,at:Date.now()};
+  if(!acc){acc={createdAt:Date.now(),character:null,loginId:me.name};await S.updAcc(me.uid,{createdAt:acc.createdAt,loginId:me.name}).catch(e=>console.warn("acc init",e))} /* 2026-12-26 계정 정보가 없는 로그인(가입 도중 실패 등) 복구 */
+  if(acc.character)acc.character=norm(acc.character);acc.lastLogin=Date.now();acc.session={sid:SESSION_ID,at:Date.now()};
   await update(ref(realtimeDB,"accounts/"+me.uid),{lastLogin:acc.lastLogin}).catch(()=>{});
   if(acc.character){
    if(resumeOn()){
@@ -2055,8 +2056,8 @@ async function make(){const e=$("err");e.textContent="";
   
   acc.character={name:draft.name,origin:draft.origin,job:draft.job,avatar:draft.avatar,avatarColor:draft.avatarColor||null,photo:draft.photo,trait:draft.traits[0],traits:draft.traits.slice(),traitApplied:true,stats:cstats,hp:[hpMax,hpMax],mp:[mpMax,mpMax],hunger:[hungerMax,hungerMax],gold,skills,mageTraitMagic5:2,priestTraitHeal5:2,lv:1,xp:0,skillXp:{...DEFAULT_SKILLS},statPts:0,skillPts:0,crafted:[],lastTraitDay:"",rest:null,...kit(draft.job),sub:null,day:1,cont:draft.origin,area:"cap",createdAt:Date.now(),mpAt:Date.now(),mpCarry:0,potionGrant:true,potionGrant20:true};
   try{await claimSession()}catch(_){}acc.character.by=SESSION_ID;acc.character.rev=Date.now();
-  await S.updAcc(me.uid,acc);go("lobby")}
- catch(x){e.textContent="저장에 실패했어요. Firebase 데이터베이스 규칙을 확인해 주세요.";$("mk").disabled=false}}
+  await S.updAcc(me.uid,{character:acc.character});go("lobby")} // 2026-12-26 캐릭터만 저장(계정 전체를 다시 쓰면 1회용 칸 createdAt·invite 규칙에 걸림)
+ catch(x){console.warn("make",x);acc.character=null;e.textContent=`저장에 실패했어요. 잠시 후 다시 시도해 주세요. (${x&&x.code||x&&x.message||"오류"})`;$("mk").disabled=false}}
 
 // ---- 로비 ----
 function lobby(){const c=acc.character;
