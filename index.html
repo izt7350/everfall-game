@@ -1133,6 +1133,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 .inv-act{margin-top:6px;gap:6px;flex-wrap:wrap}
 </style>
 <style>.wd-list{margin:6px 0 12px;padding-left:18px;font-size:13px;line-height:1.6}.wd-list li{margin:2px 0}</style>
+<style>/* 2026-12-26 GM 쪽지 제목 */.mail-menu-row b.mail-who{flex:none;font-weight:700}.mail-row-title{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}.mail-detail .mail-title{margin-top:8px;padding-bottom:6px;border-bottom:1px solid var(--line);font-size:15px;font-weight:700;line-height:21px;overflow-wrap:anywhere}.note-compose #anTitle,.note-compose #noteTitle{width:100%;box-sizing:border-box;margin-bottom:6px}</style>
 </head>
 <body>
 <div class="wrap" id="authRoot"><button class="themebtn">다크 모드</button><div id="app" style="width:100%;display:flex;justify-content:center"><div class="card center"><div class="dim">불러오는 중…</div></div></div></div>
@@ -2101,7 +2102,7 @@ async function openAdminNote(accounts,targetId){
  if(targetId&&!target)return toast("대상 계정을 찾을 수 없습니다.");
  const recipients=targetId?1:(accounts||[]).filter(a=>a&&a.id).length;
  const recipientLine=targetId?`<p class="dim">받는 사람 : <b>${esc(adminAccountName(target))}</b>${target&&target.loginId&&target.loginId!==adminAccountName(target)?` <span class="dim">(${esc(target.loginId)})</span>`:""}</p>`:`<p class="dim">전체 ${recipients}명에게 발송합니다. 첨부 아이템은 각자 메세지함에서 받을 수 있습니다.</p>`;
- admPop(targetId?"쪽지 보내기":"모두에게 쪽지",`<div class="note-compose">${recipientLine}<textarea id="anText" maxlength="300" placeholder="쪽지 내용을 입력하세요"></textarea><div class="note-row"><select id="anItem"><option value="">첨부 안 함</option>${opts}</select><input type="number" id="anQty" min="1" value="1" inputmode="numeric" aria-label="첨부 수량"></div><div class="note-row"><span class="dim">골드</span><input type="number" id="anGold" min="0" max="1000000" value="0" inputmode="numeric" aria-label="첨부 골드"><span class="dim">G · ${targetId?"받는 캐릭터에게 지급":"받는 사람마다 지급"}</span></div><div class="note-actions"><button type="button" class="btn" id="anSend">보내기</button></div></div>`,[{t:"닫기"}],true);
+ admPop(targetId?"쪽지 보내기":"모두에게 쪽지",`<div class="note-compose">${recipientLine}<input type="text" id="anTitle" maxlength="40" placeholder="제목 (선택)"><textarea id="anText" maxlength="300" placeholder="쪽지 내용을 입력하세요"></textarea><div class="note-row"><select id="anItem"><option value="">첨부 안 함</option>${opts}</select><input type="number" id="anQty" min="1" value="1" inputmode="numeric" aria-label="첨부 수량"></div><div class="note-row"><span class="dim">골드</span><input type="number" id="anGold" min="0" max="1000000" value="0" inputmode="numeric" aria-label="첨부 골드"><span class="dim">G · ${targetId?"받는 캐릭터에게 지급":"받는 사람마다 지급"}</span></div><div class="note-actions"><button type="button" class="btn" id="anSend">보내기</button></div></div>`,[{t:"닫기"}],true);
  const q=$("anQty"),sel=$("anItem"),btn=$("anSend");
  if(q)q.disabled=true;
  if(sel)sel.onchange=()=>{if(q)q.disabled=!sel.value};
@@ -2148,7 +2149,8 @@ async function sendAdminNote(accounts,targetId){
  let attach=null;
  if(itemName==="__box45"||itemName==="__box78")attach={n:"던전 보상 상자",q:qty,tier:itemName==="__box78"?"78":"45",min:30};
  else if(itemName)attach={n:itemName,q:qty};
- const base={from:me.uid,fromName:"운영자",text,read:false,admin:true,item:attach,gold};
+ const title=String(($("anTitle")||{}).value||"").trim().slice(0,40);
+ const base={from:me.uid,fromName:"운영자",text,read:false,admin:true,item:attach,gold,...(title?{title}:{})};
  let ok=0,fail=0;
  for(const id of ids){
   const mid=push(ref(realtimeDB,"mail/"+id)).key;
@@ -12108,7 +12110,7 @@ function mailMenuOpen(){
  // 2026-11-23: 모두 받기 · 읽은 쪽지 모두 삭제 · 줄마다 삭제(✕)
  el.innerHTML=`<button type="button" class="mail-menu-all" data-mnew>✉ 쪽지 보내기</button>`+((unreadM||attN||readN)?`<div class="mail-menu-tools">${attN?`<button type="button" class="mail-menu-all" data-mclaimall>모두 받기 (${attN})</button>`:""}${unreadM?`<button type="button" class="mail-menu-all" data-mall>모두 읽음</button>`:""}${readN?`<button type="button" class="mail-menu-all" data-mdelread style="color:var(--bad)">읽은 쪽지 모두 삭제</button>`:""}</div>`:"")+(list.length?list.map(m=>{
   const who=m.admin?"GM":(m.fromName||"상대");
-  return `<button type="button" class="mail-menu-row" data-mopen="${esc(m.id)}">${MAIL_ICON}<b>${esc(who)}의 쪽지</b>${mailHasAttach(m)?`<span class="mail-row-att">첨부</span>`:""}${m.read?"":`<span class="mail-menu-dot"></span>`}<span class="mail-row-del" data-mrowdel="${esc(m.id)}" title="삭제">✕</span></button>`;
+  return `<button type="button" class="mail-menu-row" data-mopen="${esc(m.id)}">${MAIL_ICON}${m.title?`<b class="mail-who">${esc(who)}</b><span class="mail-row-title">${esc(m.title)}</span>`:`<b>${esc(who)}의 쪽지</b>`}${mailHasAttach(m)?`<span class="mail-row-att">첨부</span>`:""}${m.read?"":`<span class="mail-menu-dot"></span>`}<span class="mail-row-del" data-mrowdel="${esc(m.id)}" title="삭제">✕</span></button>`;
  }).join(""):`<div class="mail-menu-empty">받은 쪽지가 없습니다.</div>`);
  el.hidden=false;mailOpen=true;
  requestAnimationFrame(mailMenuPos);
@@ -12182,7 +12184,7 @@ function openMailbox(){
  const durLabel=detail.item&&detail.item.dur!=null&&detail.item.max!=null?` <span class="dim">내구도 ${fmt1(+detail.item.dur)}/${safeNum(detail.item.max,0)}</span>`:"";
  const item=q?`<div class="mail-item"><span>첨부 : <b>${esc(detail.item.n)}</b>${tierLabel}${q>1?` ×${q}`:""}${durLabel}</span><button type="button" class="btn sm2" data-mclaim="${esc(mailSelected)}">받기</button></div>`:"";
  const gold=g?`<div class="mail-item"><span>골드 : <b>${g} G</b></span><button type="button" class="btn sm2" data-mgold="${esc(mailSelected)}">받기</button></div>`:"";
- const body=`<div class="mail-detail"><div class="mail-head"><b>${esc(detail.admin?"GM":(detail.fromName||"상대"))}</b><span class="dim">${clockOf(+detail.at||0)}</span></div><div class="mail-text">${esc(detail.text||"")}</div>${item}${gold}<div class="mail-act"><button type="button" class="btn alt sm2" data-mback>← 목록</button>${detail.from&&!detail.admin&&detail.from!==uid?`<button type="button" class="btn sm2" data-mreply="${esc(mailSelected)}">답장</button>`:""}<button type="button" class="btn alt sm2" data-mdel="${esc(mailSelected)}">삭제</button></div></div>`;
+ const body=`<div class="mail-detail"><div class="mail-head"><b>${esc(detail.admin?"GM":(detail.fromName||"상대"))}</b><span class="dim">${clockOf(+detail.at||0)}</span></div>${detail.title?`<div class="mail-title">${esc(detail.title)}</div>`:""}<div class="mail-text">${esc(detail.text||"")}</div>${item}${gold}<div class="mail-act"><button type="button" class="btn alt sm2" data-mback>← 목록</button>${detail.from&&!detail.admin&&detail.from!==uid?`<button type="button" class="btn sm2" data-mreply="${esc(mailSelected)}">답장</button>`:""}<button type="button" class="btn alt sm2" data-mdel="${esc(mailSelected)}">삭제</button></div></div>`;
  mailOpen=true;
  pop("메세지함",body,[{t:"닫기"}],false,true);
  const pb=$("pb");
@@ -12265,7 +12267,7 @@ function openComposeNote(toUid,toName){
  noteAttachObjs=all.filter(r=>noteGearOk(r.x)&&!isItemLocked(nm(r.x))&&!info(nm(r.x)).bound).map(r=>r.x);
  const gearOpts=noteAttachObjs.map((x,k)=>`<option value="o:${k}">${esc(nm(x))} · 내구도 ${fmt1(x.dur)}/${safeNum(x.max,0)}</option>`).join("");
  const opts=rows.map(r=>`<option value="${esc(r.x)}">${esc(r.x)} (보유 ${r.q})</option>`).join("")+(gearOpts?`<optgroup label="장비·도구 (1개씩)">${gearOpts}</optgroup>`:"");
- pop("쪽지 보내기",`<div class="note-compose"><div class="dim">받는 사람 : <b>${esc(toName||"상대")}</b></div><textarea id="noteText" maxlength="300" placeholder="쪽지 내용을 입력하세요"></textarea><div class="note-row"><select id="noteItem"><option value="">첨부 안 함</option>${opts}</select><input type="number" id="noteQty" min="1" value="1" inputmode="numeric" aria-label="첨부 수량"></div><div class="note-row"><span class="dim">골드</span><input type="number" id="noteGold" min="0" max="${me.gold}" value="0" inputmode="numeric" aria-label="첨부 골드"><span class="dim">G · 보유 ${me.gold} G</span></div><div class="note-actions"><button type="button" class="btn" id="noteSend">보내기</button></div></div>`,[{t:"닫기"}]);
+ pop("쪽지 보내기",`<div class="note-compose"><div class="dim">받는 사람 : <b>${esc(toName||"상대")}</b></div>${me.isAdmin?`<input type="text" id="noteTitle" maxlength="40" placeholder="제목 (선택)">`:""}<textarea id="noteText" maxlength="300" placeholder="쪽지 내용을 입력하세요"></textarea><div class="note-row"><select id="noteItem"><option value="">첨부 안 함</option>${opts}</select><input type="number" id="noteQty" min="1" value="1" inputmode="numeric" aria-label="첨부 수량"></div><div class="note-row"><span class="dim">골드</span><input type="number" id="noteGold" min="0" max="${me.gold}" value="0" inputmode="numeric" aria-label="첨부 골드"><span class="dim">G · 보유 ${me.gold} G</span></div><div class="note-actions"><button type="button" class="btn" id="noteSend">보내기</button></div></div>`,[{t:"닫기"}]);
  const q=$("noteQty"),sel=$("noteItem");
  if(q)q.disabled=true;
  if(sel)sel.onchange=()=>{
@@ -12292,7 +12294,8 @@ async function sendNote(toUid,toName){
  const removed=gearObj?takeItems(itemName,1,gearObj):itemName?takeItems(itemName,qty):[];
  if(itemName&&!removed.length){if(btn)btn.disabled=false;return toast("첨부할 아이템이 없습니다.")}
  if(gold>0){me.gold=Math.max(0,(+me.gold||0)-gold);bag()}
- const payload={from:uid,fromName:me.name||"나",text,at:Date.now(),read:false,item:removed.length?(gearObj?{n:itemName,q:1,dur:Math.max(0,+gearObj.dur||0),max:Math.max(1,+gearObj.max||1)}:{n:itemName,q:removed.length}):null,gold};
+ const noteTitle=me.isAdmin?String(($("noteTitle")||{}).value||"").trim().slice(0,40):"";
+ const payload={...(noteTitle?{title:noteTitle}:{}),from:uid,fromName:me.name||"나",text,at:Date.now(),read:false,item:removed.length?(gearObj?{n:itemName,q:1,dur:Math.max(0,+gearObj.dur||0),max:Math.max(1,+gearObj.max||1)}:{n:itemName,q:removed.length}):null,gold};
  const mid=push(ref(realtimeDB,"mail/"+toUid)).key;
  try{
   await set(ref(realtimeDB,"mail/"+toUid+"/"+mid),payload);
