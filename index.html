@@ -10324,6 +10324,10 @@ async function openPlayerProfile(targetUid,name){
  const self=(!!targetUid&&targetUid===uid)||(!targetUid&&name===me.name)||name===me.name;
  const same=!self&&sameSubArea(p);
  if(p&&self&&!okPhoto(p.photo)&&okPhoto(me.photo))p.photo=me.photo;
+ if(p&&p.gm&&!self&&targetUid){
+  const who=p.name||name||"GM";
+  return admPop("캐릭터 정보",`<div class="ai"><div class="ai-head"><span class="ai-avatar"></span><div class="ai-id"><div class="ai-name-line"><span class="ai-name">${esc(who)}</span></div><div class="ai-sub">운영자(GM) 캐릭터입니다. 캐릭터 정보는 공개되지 않습니다.</div></div></div></div>`,[{t:"쪽지",fn:()=>openComposeNote(targetUid,who)},{t:"귓속말",fn:()=>startWhisper(targetUid,who)},{t:"닫기"}],true);
+ }
  const fr=targetUid&&me.friends?me.friends[targetUid]:null;
  const realName=(fr&&fr.name)||(p&&p.name)||name||"알 수 없음";
  const nick=fr&&fr.nick?fr.nick:realName;
@@ -12239,6 +12243,8 @@ function pubPals(){
  return out;
 }
 const pubProfile=()=>{
+ // 2026-12-26 GM 캐릭터는 공개 프로필에 이름·색·GM 표시만 올린다(능력치·장비·위치·소지금 등 비공개). profiles는 로그인한 누구나 읽을 수 있기 때문.
+ if(me.isAdmin)return {name:me.name,color:me.color||null,gm:true};
  const p={name:me.name,job:me.job,origin:me.origin,day:me.day,color:me.color,avatarColor:okColor(char.avatarColor)?char.avatarColor:null,photo:okPhoto(me.photo)?me.photo:null,hp:me.hp.slice(),mp:me.mp.slice(),hunger:me.hunger.slice(),gold:me.gold,lv:me.lv,xp:me.xp,traits:me.traits.slice(),stats:me.stats.slice(),skills:{...me.skills},equipped:cp(me.equipped),partyId:me.partyId,partyLeader:me.partyLeader,guild:me.guild,intro:me.intro,fx:(me.fx||[]).filter(f=>f&&typeof f==="object").map(f=>({id:f.id,n:f.n,label:f.label,t:f.t,exp:+f.exp||0,stacks:Math.max(1,+f.stacks||1),ef:f.ef||null,descCustom:f.descCustom})),debuffs:me.fx.filter(f=>f&&f.t==="debuff").map(f=>String(f.n||"")),debuffInfo:me.fx.filter(f=>f&&f.t==="debuff").map(f=>({n:String(f.n||""),label:f.label||f.n,remain:fxRemainMs(f)})),cont:me.cont,area:me.area,sub:me.sub,place:locText(),pals:pubPals()};
  return JSON.parse(JSON.stringify(p));
 };
