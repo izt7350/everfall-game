@@ -7378,6 +7378,9 @@ function showPetSecond(species){
 const DOG_LOOKS=15; // 2026-11-21: dog_15(보더 콜리) 추가
 // 외형 목록: look 값 = 목록 순번(1부터). 말(2026-11-20): 1 = 기존 horse.png, 2~13 = horse_1~12.png
 const LOOK_SETS={dog:Array.from({length:DOG_LOOKS},(_,i)=>`icons/dog_${i+1}.png`),cat:["icons/cat.png",...Array.from({length:10},(_,i)=>`icons/cat_${i+1}.png`)],airship:["icons/airship.png",...Array.from({length:11},(_,i)=>`icons/airship_${i+1}.png`)],horse:["icons/horse.png",...Array.from({length:12},(_,i)=>`icons/horse_${i+1}.png`)]};
+// 2026-12-26 고르기 목록에서 뺀 외형(순번). 순번이 look 값이라 목록에서 지우면 기존 동행 그림이 밀리므로, 그림은 남기고 선택 창에만 안 보이게 한다.
+// dog: 1=dog_1, 14=dog_14, 15=dog_15 / cat: 2=cat_1 (1은 cat.png)
+const LOOK_HIDDEN={dog:[1,14,15],cat:[2]};
 const lookSrc=(kind,look,fallback)=>{const l=LOOK_SETS[kind]||[],n=Math.floor(+look||0);return n>=1&&n<=l.length?l[n-1]:fallback};
 const petLookKind=p=>p&&p.species==="고양이"?"cat":"dog";
 const petImgSrc=p=>p&&okLookImg(p.lookImg)?p.lookImg:p&&p.species==="고양이"?lookSrc("cat",p.look,"icons/cat.png"):lookSrc("dog",p&&p.look,"icons/dog.png");
@@ -7394,8 +7397,9 @@ function lookImgFromFile(file){return new Promise((res,rej)=>{
 function pickLook(kind,cur,title,cb,lock,curImg){
  const L=LOOK_SETS[kind]||[],custom=LOOK_CUSTOM_KINDS.includes(kind);
  let img=custom&&okLookImg(curImg)?curImg:"";
- let sel=img?"custom":(+cur>=1&&+cur<=L.length?Math.floor(+cur):1+Math.floor(Math.random()*L.length));
- const grid=L.map((src,i)=>`<button type="button" class="dog-look${i+1===sel?" on":""}" data-look="${i+1}" aria-label="외형 ${i+1}"><img src="${src}" alt=""></button>`).join("")+
+ const hid=LOOK_HIDDEN[kind]||[],vis=L.map((_,i)=>i+1).filter(n=>!hid.includes(n));
+ let sel=img?"custom":(+cur>=1&&+cur<=L.length?Math.floor(+cur):vis[Math.floor(Math.random()*vis.length)]||1);
+ const grid=L.map((src,i)=>hid.includes(i+1)?"":`<button type="button" class="dog-look${i+1===sel?" on":""}" data-look="${i+1}" aria-label="외형 ${i+1}"><img src="${src}" alt=""></button>`).join("")+
   (custom?`<button type="button" class="dog-look dog-look-add${sel==="custom"?" on":""}" data-look="custom" aria-label="직접 올리기" title="직접 이미지 올리기">${img?`<img src="${img}" alt="">`:`<span>+</span>`}</button>`:"");
  pop(title,`<p class="dim">마음에 드는 모습을 골라 주세요.${custom?" [+]로 직접 이미지를 올릴 수도 있어요.":""}</p><div class="dog-look-grid">${grid}</div><p class="look-ai-note">해당 이미지는 모두 생성형 AI를 사용하여 제작하였습니다.</p>${custom?`<input type="file" id="lookFile" accept="image/*" hidden>`:""}`,
   [{t:"선택",c:"",fn:()=>sel==="custom"?(img?cb(0,img):(toast("이미지를 먼저 올려 주세요."),pickLook(kind,cur,title,cb,lock,curImg))):cb(sel,"")},...(lock?[]:[{t:"취소"}])],!!lock);
