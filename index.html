@@ -1132,6 +1132,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 .inv-at{margin-left:auto}
 .inv-act{margin-top:6px;gap:6px;flex-wrap:wrap}
 </style>
+<style>.wd-list{margin:6px 0 12px;padding-left:18px;font-size:13px;line-height:1.6}.wd-list li{margin:2px 0}</style>
 </head>
 <body>
 <div class="wrap" id="authRoot"><button class="themebtn">다크 모드</button><div id="app" style="width:100%;display:flex;justify-content:center"><div class="card center"><div class="dim">불러오는 중…</div></div></div></div>
@@ -1287,7 +1288,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-app.js";
-import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, signOut, deleteUser, reauthenticateWithCredential, EmailAuthProvider, setPersistence, browserLocalPersistence, browserSessionPersistence } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-auth.js";
 import { getDatabase, ref, get, set, update, remove, runTransaction, onValue, push, onDisconnect, query, limitToLast } from "https://www.gstatic.com/firebasejs/13.1.0/firebase-database.js";
 const firebaseConfig={apiKey:"AIzaSyCnJ3QqWTsakAWYQbkGailni__qIf85V5o",authDomain:"everfall-6da95.firebaseapp.com",databaseURL:"https://everfall-6da95-default-rtdb.asia-southeast1.firebasedatabase.app",projectId:"everfall-6da95",storageBucket:"everfall-6da95.firebasestorage.app",messagingSenderId:"30917507581",appId:"1:30917507581:web:b48ebb3afe065bd5b80194"};
 const firebaseApp=initializeApp(firebaseConfig),auth=getAuth(firebaseApp),realtimeDB=getDatabase(firebaseApp);
@@ -1747,6 +1748,21 @@ async function applyPersistence(keep){
  catch(e){console.warn("persistence",e);return false}
 }
 async function boot(){await applyPersistence(keepLoginPref());let user=null;try{if(auth.authStateReady)await auth.authStateReady();user=auth.currentUser}catch(e){user=auth.currentUser}if(user){me={uid:user.uid,name:user.email?.split("@")[0]||"플레이어",admin:false};await enter()}else{resumeSet(false);go("login")}}
+// 2026-12-26 회원 탈퇴 마무리: 게임을 저장 없이 멈추고 계정 데이터·아이디·로그인 계정을 지운다(규칙: 본인 계정 노드·아이디 삭제 허용).
+async function finishWithdraw(){
+ const u=auth.currentUser,id=me.uid||(u&&u.uid),lid=acc&&acc.loginId;
+ try{resumeSet(false)}catch(e){}
+ if(game){try{game.stop()}catch(e){}game=null}
+ $("gameRoot").hidden=true;$("authRoot").hidden=false;
+ const rm=p=>remove(ref(realtimeDB,p)).catch(e=>console.warn("withdraw",p,e&&e.code));
+ if(id){await Promise.all([rm("profiles/"+id),rm("downed/"+id),rm("reviveCooldowns/"+id)]);
+  if(lid)await rm("usernames/"+String(lid).toLowerCase());
+  await rm("accounts/"+id)}
+ let authOk=true;try{if(u)await deleteUser(u)}catch(e){authOk=false;console.warn("withdraw auth",e)}
+ try{await signOut(auth)}catch(e){}
+ me={uid:null,name:"",admin:false};acc=null;go("login");
+ toast(authOk?"탈퇴가 완료됐어요. 그동안 함께해 주셔서 고마워요.":"게임 데이터는 삭제됐지만 로그인 계정 삭제는 완료하지 못했어요. 운영자에게 알려 주세요.");
+}
 function go(s,x){({login,signup,banned,create,lobby,admin,adminLogin})[s](x)}
 const app=h=>{$("app").innerHTML=h};
 function authEmail(id){return id.toLowerCase()+"@everfall.game"}
@@ -5670,11 +5686,11 @@ function openSettings(){const dark=isDark(),thNow=document.documentElement.datas
  <h4 class="sh">프로필</h4>
  <div class="set-field"><label for="setIntro">소개말</label><textarea id="setIntro" maxlength="80" placeholder="자신을 소개하는 한마디">${esc(me.intro||"")}</textarea></div>
  <div class="row" style="justify-content:flex-end"><button type="button" class="btn sm" data-save-profile>프로필 저장</button></div>
- <h4 class="sh">칭호</h4><div class="title-setting"><b>${esc(titleEquippedText()||"없음")}</b><button type="button" class="btn alt sm" data-opentitles>칭호 변경</button></div>
  <h4 class="sh">효과음</h4><div class="srow2"><button class="mode" data-sfx="1" aria-pressed="${sfxOn}">켜기</button><button class="mode" data-sfx="0" aria-pressed="${!sfxOn}">끄기</button></div>
  <h4 class="sh">튜토리얼</h4><div class="row"><button type="button" class="btn alt sm" data-tutrestart>튜토리얼 다시 보기</button></div>
   ${me.isAdmin?`<h4 class="sh">관리자</h4><div class="row"><button type="button" class="btn alt sm" data-clearchat>채팅 전체 초기화</button><button type="button" class="btn alt sm" data-gmspec>내 캐릭터 스펙 조정</button></div>`:""}
- <h4 class="sh">차단한 계정 (${me.blocked.length})</h4>${me.blocked.length?me.blocked.map((u,i)=>`<div class="row" style="padding:3px 0"><span>${esc(u)}</span><button class="sm2" data-ub="${i}">해제</button></div>`).join(""):`<span class="dim">차단한 계정이 없다.</span>`}`,[{t:"닫기"}]);
+ <h4 class="sh">차단한 계정 (${me.blocked.length})</h4>${me.blocked.length?me.blocked.map((u,i)=>`<div class="row" style="padding:3px 0"><span>${esc(u)}</span><button class="sm2" data-ub="${i}">해제</button></div>`).join(""):`<span class="dim">차단한 계정이 없다.</span>`}
+ <h4 class="sh">계정</h4><div class="row"><button type="button" class="btn alt sm" data-withdraw style="color:var(--bad)">회원 탈퇴</button></div>`,[{t:"닫기"}]);
  $("pb").onclick=e=>{const b=e.target.closest("button");if(!b)return;
   if(b.dataset.th){setTheme(b.dataset.th,1);$("pb").querySelectorAll("[data-th]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.th===b.dataset.th)))}
   else if(b.dataset.nc){me.color=b.dataset.nc;applyColor()}
@@ -5684,6 +5700,7 @@ function openSettings(){const dark=isDark(),thNow=document.documentElement.datas
    else if(b.hasAttribute("data-opentitles")){try{$("pop").hidden=true}catch(e){};setTab("titles");return}
    else if(b.hasAttribute("data-tutrestart")){try{$("pop").hidden=true}catch(e){};try{tutStart(true)}catch(e){};return}
    else if(b.hasAttribute("data-gmspec")){openGmSpec();return}
+   else if(b.hasAttribute("data-withdraw")){askWithdraw();return}
    else if(b.hasAttribute("data-clearchat")){pop("채팅 전체 초기화",`<p>현장·세계·공지·길드·귓속말의 모든 메시지를 삭제합니다. 되돌릴 수 없습니다.</p>`,[{t:"초기화",c:"bad",fn:resetAllChat},{t:"취소",fn:openSettings}]);return}
    else return;openSettings()};
  $("pb").onchange=e=>{if(e.target.id==="ncIn"){me.color=colorOf(e.target.value);applyColor()}}
@@ -5694,6 +5711,40 @@ function openSettings(){const dark=isDark(),thNow=document.documentElement.datas
    updateProfileCard();toast("프로필을 저장했습니다")}
  decorateNames()}
 $("setBtn").onclick=openSettings;
+// 2026-12-26 회원 탈퇴: 비밀번호 재확인 → 파티·길드 정리 → 계정 데이터·아이디·로그인 계정 삭제. 되돌릴 수 없다.
+function askWithdraw(){
+ if(me.isAdmin)return toast("관리자(GM) 계정은 게임 안에서 탈퇴할 수 없습니다.");
+ let pw="",word="";
+ pop("회원 탈퇴",`<p><b>탈퇴하면 되돌릴 수 없어요.</b></p><ul class="wd-list"><li>캐릭터, 소지품, 골드, 칭호, 동행이 모두 삭제됩니다.</li><li>아이디(${esc(acc&&acc.loginId||"")})도 삭제되어 다른 사람이 쓸 수 있게 됩니다.</li><li>파티에서 나가고, 길드에서도 탈퇴합니다. 길드장이면 길드를 넘기거나 해산한 뒤 탈퇴할 수 있어요.</li><li>이미 보낸 채팅·쪽지는 남아 있을 수 있어요.</li></ul>
+ <div class="set-field"><label for="wdPw">비밀번호 확인</label><input type="password" id="wdPw" autocomplete="current-password" placeholder="비밀번호"></div>
+ <div class="set-field"><label for="wdWord">확인을 위해 <b>탈퇴</b>라고 입력해 주세요</label><input type="text" id="wdWord" autocomplete="off" placeholder="탈퇴"></div>`,
+  [{t:"탈퇴하기",c:"bad",fn:()=>doWithdraw(pw,word)},{t:"취소",fn:openSettings}]);
+ $("wdPw").oninput=e=>{pw=e.target.value};$("wdWord").oninput=e=>{word=e.target.value.trim()};
+}
+async function doWithdraw(pw,word){
+ if(word!=="탈퇴"){toast("확인 칸에 ‘탈퇴’라고 입력해 주세요.");return askWithdraw()}
+ if(!pw){toast("비밀번호를 입력해 주세요.");return askWithdraw()}
+ const u=auth.currentUser;if(!u||u.uid!==uid)return toast("로그인 정보를 확인하지 못했습니다. 다시 로그인해 주세요.");
+ toast("탈퇴 처리 중입니다…");
+ try{await reauthenticateWithCredential(u,EmailAuthProvider.credential(u.email,pw))}
+ catch(e){const c=e&&e.code||"";toast(c==="auth/wrong-password"||c==="auth/invalid-credential"||c==="auth/invalid-login-credentials"?"비밀번호가 맞지 않습니다.":"본인 확인에 실패했습니다. 잠시 후 다시 시도해 주세요.");return}
+ // 길드: 길드장이고 다른 길드원이 있으면 중단, 혼자면 해산, 길드원이면 탈퇴
+ if(me.guildId){const gid=me.guildId;
+  try{const s=await get(ref(realtimeDB,"guilds/"+gid));const g=s.val();
+   if(g){const others=Object.keys(g.members||{}).filter(id=>id!==uid);
+    if(g.leader===uid){if(others.length){pop("회원 탈퇴",`<p>‘${esc(g.name||me.guild||"길드")}’의 길드장이에요. 길드장을 다른 길드원에게 넘기거나 길드를 해산한 뒤 탈퇴해 주세요.</p>`,[{t:"확인"}]);return}
+     await remove(ref(realtimeDB,"guilds/"+gid))}
+    else await remove(ref(realtimeDB,"guilds/"+gid+"/members/"+uid))}
+   await clearGuildMembership(uid,gid);
+  }catch(e){console.warn("withdraw guild",e)}
+ }
+ if(me.partyId){try{await leaveParty()}catch(e){console.warn("withdraw party",e)}}
+ // 친구 관계·받은 친구 요청 정리(실패해도 계속)
+ try{await Promise.all(Object.keys(me.friends||{}).map(id=>remove(ref(realtimeDB,"friendships/"+friendPair(uid,id))).catch(()=>{})))}catch(e){}
+ try{await remove(ref(realtimeDB,"friendReqs/"+uid))}catch(e){}
+ try{if(presenceRef)await remove(presenceRef)}catch(e){}
+ await finishWithdraw();
+}
 // ---- 길드 ----
 const GUILD_JOIN_LABEL={auto:"자동 가입",approve:"신청 후 승인",closed:"가입 불가"};
 const GUILD_ROLE_RANK={leader:5,vice:4,elite:3,member:2,rookie:1};
