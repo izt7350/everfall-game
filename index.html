@@ -208,7 +208,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 :root[data-theme="black"]{
   --bg:#121212;--panel:#1B1B1B;--panel2:#161616;--line:#303030;--line-strong:#292929;
   --text:#E6E6E6;--dim:#8C8C8C;
-  --accent:#E07B66;--accent-strong:#A34E3E;--accent-text:#EBA393;--accent-soft:#24130F;--accent-ring:rgba(224,123,102,.22);
+  --accent:#A9271A;--accent-strong:#7E1D13;--accent-text:#D9675B;--accent-soft:#2A120F;--accent-ring:rgba(169,39,26,.30);
   --name-band:#D9D9D9;--track:#222222;
   --hp:#CF5E66;--mp:#7C93D1;--hunger:#CC8A45;--ok:#3E9C7E;--bad:#CF6A6A;
   --buff:#5CB898;--debuff:#E59090;
@@ -221,7 +221,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 :root[data-theme="pitch"]{
   --bg:#000000;--panel:#0F0F0F;--panel2:#080808;--line:#262626;--line-strong:#1C1C1C;
   --text:#E6E6E6;--dim:#8C8C8C;
-  --accent:#E07B66;--accent-strong:#A34E3E;--accent-text:#EBA393;--accent-soft:#24130F;--accent-ring:rgba(224,123,102,.22);
+  --accent:#A9271A;--accent-strong:#7E1D13;--accent-text:#D9675B;--accent-soft:#2A120F;--accent-ring:rgba(169,39,26,.30);
   --name-band:#D9D9D9;--track:#222222;
   --hp:#CF5E66;--mp:#7C93D1;--hunger:#CC8A45;--ok:#3E9C7E;--bad:#CF6A6A;
   --buff:#5CB898;--debuff:#E59090;
@@ -233,7 +233,7 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 /* 숫자 배지: 연분홍 배경 + 흰 글자는 대비가 낮아, 블랙 모드에선 차분한 적갈색 */
 :root:is([data-theme="black"],[data-theme="pitch"]) #gameRoot .ctab .chat-badge,:root:is([data-theme="black"],[data-theme="pitch"]) #gameRoot .inbox-btn b{background:#A8443F}
 /* 강조 링이 흰 빛으로 번지지 않게 */
-:root:is([data-theme="black"],[data-theme="pitch"]) #gameRoot #tutRing{filter:drop-shadow(0 0 2px rgba(224,123,102,.6))}
+:root:is([data-theme="black"],[data-theme="pitch"]) #gameRoot #tutRing{filter:drop-shadow(0 0 2px rgba(169,39,26,.7))}
 /* 어두운 이름 색: 밝은 회색 띠 대신 같은 색을 밝게 풀어서 표시 (검정 위에서 띠가 튀지 않게) */
 :root:is([data-theme="black"],[data-theme="pitch"]) #gameRoot .name-band::before{display:none}
 :root:is([data-theme="black"],[data-theme="pitch"]) #gameRoot .name-band{color:color-mix(in srgb,var(--name-color,#CB3533) 50%,#fff)!important}
@@ -1272,6 +1272,15 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #authRoot .themebtn{border-radius:2px;box-shadow:inset 0 0 0 2px var(--panel),inset 0 0 0 3px color-mix(in srgb,var(--gold) 45%,transparent)}
 /* 모바일: 카드가 오른쪽 위 테마 버튼과 겹치지 않게 */
 @media (max-width:600px){#authRoot.wrap{padding-top:60px}}
+
+/* 탐사 기록 버튼: 다른 버튼처럼 채운 강조색 + 흰 글씨 */
+#gameRoot .btn.outline#explogBtn{background:var(--accent);color:#fff;box-shadow:inset 0 0 0 1px var(--accent),inset 0 0 0 3px color-mix(in srgb,#fff 28%,transparent)}
+#gameRoot .btn.outline#explogBtn svg{color:#fff;stroke:currentColor}
+
+/* 채팅 탭: 끌어서 넘길 때 글씨가 패널 안쪽 테두리선에서 잘리도록 (양끝 살짝 흐리게) */
+#gameRoot .chat>.ctabs,#gameRoot .ctabs{margin:0 6px;padding-left:14px;padding-right:14px;
+ -webkit-mask-image:linear-gradient(to right,transparent 0,#000 12px,#000 calc(100% - 12px),transparent 100%);
+ mask-image:linear-gradient(to right,transparent 0,#000 12px,#000 calc(100% - 12px),transparent 100%)}
 </style>
 </head>
 <body>
