@@ -2538,7 +2538,7 @@ function norm(c){const a=(v,d)=>Array.isArray(v)?v:d,pr=(v,d)=>Array.isArray(v)&
  if(!okPhoto(c.photo))o.photo=null;o.blocked=a(c.blocked,[]).filter(x=>typeof x==="string");
  if(!c.v2)Object.assign(o,kit(c.job));else{o.equipped=c.equipped&&typeof c.equipped==="object"?c.equipped:{};o.vehicles=a(c.vehicles,[]);o.ground=c.ground&&typeof c.ground==="object"?c.ground:{}}
  const pet=c.pet&&typeof c.pet==="object"?c.pet:null;
- o.pet=pet?{species:pet.species==="고양이"?"고양이":"강아지",name:String(pet.name||pet.species||"강아지").slice(0,10),hunger:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.hunger)?+pet.hunger:100))),affection:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.affection)?+pet.affection:50))),petAt:isFinite(+pet.petAt)?+pet.petAt:0,hungerAt:isFinite(+pet.hungerAt)?+pet.hungerAt:Date.now(),affectionAt:isFinite(+pet.affectionAt)?+pet.affectionAt:Date.now(),...(+pet.look>=1&&+pet.look<=(pet.species==="고양이"?11:15)?{look:Math.floor(+pet.look)}:{}),...(okLookImg(pet.lookImg)?{lookImg:pet.lookImg}:{})}:null;
+ o.pet=pet?{species:pet.species==="고양이"?"고양이":"강아지",name:String(pet.name||pet.species||"강아지").slice(0,10),hunger:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.hunger)?+pet.hunger:100))),affection:Math.max(0,Math.min(100,Math.floor(isFinite(+pet.affection)?+pet.affection:50))),petAt:isFinite(+pet.petAt)?+pet.petAt:0,hungerAt:isFinite(+pet.hungerAt)?+pet.hungerAt:Date.now(),affectionAt:isFinite(+pet.affectionAt)?+pet.affectionAt:Date.now(),...(+pet.look>=1&&+pet.look<=(pet.species==="고양이"?11:15)?{look:Math.floor(+pet.look)}:{}),...(okLookImg(pet.lookImg)?{lookImg:pet.lookImg}:{}),...(pet.fetch&&typeof pet.fetch==="object"?{fetch:{day:String(pet.fetch.day||"").slice(0,10),at:+pet.fetch.at||0,done:!!pet.fetch.done,...(pet.fetch.item?{item:String(pet.fetch.item).slice(0,40)}:{})}}:{})}:null;
  o.petAdoptLockUntil=Math.max(0,+c.petAdoptLockUntil||0);
  o.gmTestWeapons=!!c.gmTestWeapons;
  o.tutorialSeen=!!c.tutorialSeen;
@@ -7392,6 +7392,7 @@ function tickPet(){
   if(lose>0){petAffectionCarry-=lose;p.affection=Math.max(0,p.affection-lose);changed=true}
  }
  if(changed){try{rideRender()}catch(e){};checkPetLeave()}
+ try{petFetchCheck()}catch(e){console.warn("pet fetch",e)}
 }
 function applyOfflinePet(){
  const p=me.pet;if(!p)return;
@@ -7403,6 +7404,54 @@ function applyOfflinePet(){
  p.hunger=Math.max(0,p.hunger-hLoss);p.affection=Math.max(0,p.affection-aLoss);
  p.hungerAt=now;p.affectionAt=now;
  if(hLoss||aLoss){try{rideRender()}catch(e){};checkPetLeave()}
+}
+// 2026-12-26 애완동물 물어오기: 하루(한국 시간) 한 번, 그날 무작위 시각에 머무는 지역의 아이템을 하나 물어온다.
+// 수색 1번과 같은 방식(GATHER_WEIGHTS·지역 등급표·지역 태그)으로 뽑되, 지역 등급표의 영웅 이상 가중치를 PET_FETCH_HIGH_MUL배로 올린다.
+// 수도에 있으면 수도와 이어진 지역 중 별이 가장 낮은 곳을 기준으로. 접속하지 않은 동안 시각이 지났으면 접속하자마자 확인 창을 띄운다.
+const PET_FETCH_HIGH_MUL=1.25,PET_FETCH_HIGH=["영웅","전설","신화"];
+function petFetchArea(){
+ if(me.area==="cap"){const w=W();let best=null;
+  for(const e of (w.edges||[])){if(!e.includes("cap"))continue;const a=w.byId[e[0]==="cap"?e[1]:e[0]];if(!a||!a.subs||!a.subs.length)continue;
+   const st=Math.min(...a.subs.map(x=>+x.star||99));if(!best||st<best.star)best={star:st,areaObj:a}}
+  return best||{star:1,areaObj:null}}
+ return {star:battleStars(),areaObj:(()=>{try{return AR(me.area)}catch(e){return null}})()};
+}
+function petFetchGrade(star){
+ const t=STAR_GRADE[Math.max(1,Math.min(12,+star||1))]||STAR_GRADE[1],w=Object.entries(t).map(([g,v])=>[g,v*(PET_FETCH_HIGH.includes(g)?PET_FETCH_HIGH_MUL:1)]);
+ const tot=w.reduce((a,[,v])=>a+v,0);let r=Math.random()*tot;for(const[g,v]of w){r-=v;if(r<=0)return g}return w[w.length-1][0];
+}
+function petFetchRoll(){
+ const {star,areaObj}=petFetchArea(),tag=areaDropTag(areaObj);
+ for(let i=0;i<6;i++){
+  const cat=pickWeighted(castleTreasureW(GATHER_WEIGHTS));let g=adjustGrade(petFetchGrade(star),String(cat).split(":")[0],"gather");
+  if(cat==="소모품:요리"&&ITEM_GRADES.indexOf(g)>ITEM_GRADES.indexOf(GATHER_FOOD_MAX))g=GATHER_FOOD_MAX;
+  const n=pickItem(cat,g,tag,"gather");if(n)return {n,star,area:areaObj?areaObj.name:""};
+ }
+ return null;
+}
+function petFetchDeliver(n,away){
+ const p=me.pet;if(!p||!n)return false;registerItem(n);
+ const x=lootObj(n);if(!canAdd(x))return false;
+ itemReason(`${p.name} 물어오기`);addItem(x);bag();
+ const img=petImgSrc(p),gi=info(n)||{};
+ pop(`${p.name}의 선물`,`<div style="text-align:center"><img src="${img}" alt="" style="width:84px;height:84px;object-fit:contain"></div><p style="text-align:center">${away?"자리를 비운 사이에 ":""}${esc(p.name)}${/[가-힣]$/.test(p.name)&&((p.name.charCodeAt(p.name.length-1)-44032)%28)?"이":""}가 무언가를 물고 돌아왔다!</p><p style="text-align:center"><b>${esc(n)}</b>${gi.grade?` <span class="dim sm">(${esc(gi.grade)})</span>`:""} 획득</p>`,[{t:"쓰다듬기",fn:()=>{try{toast(`${p.name}${/[가-힣]$/.test(p.name)&&((p.name.charCodeAt(p.name.length-1)-44032)%28)?"이":""}가 꼬리를 흔든다.`)}catch(e){}}},{t:"확인"}]);
+ try{logChar("event",`애완동물 물어오기 · ${n}`,{pet:p.name,item:n})}catch(e){}
+ return true;
+}
+function petFetchCheck(){
+ const p=me.pet;if(!p||me.downed||me.deadPending)return;
+ const d=today(),now=Date.now();let changed=false;
+ // 받지 못한(소지품 가득) 선물이 있으면 먼저 건넨다
+ if(p.fetch&&p.fetch.item){if(!$("pop").hidden)return;if(petFetchDeliver(p.fetch.item,false)){delete p.fetch.item;changed=true}else return void(changed&&save())}
+ if(!p.fetch||p.fetch.day!==d){const start=Date.parse(d+"T00:00:00+09:00");p.fetch={day:d,at:Math.floor(start+Math.random()*86400000),done:false};changed=true}
+ const f=p.fetch;
+ if(!f.done&&now>=f.at&&!me.travel&&$("pop").hidden){
+  const r=petFetchRoll();f.done=true;changed=true;
+  if(r){const away=now-f.at>120000;
+   if(!petFetchDeliver(r.n,away)){f.item=r.n;toast(`${p.name}이(가) 무언가를 물어왔지만 소지품이 가득 찼다. 자리가 나면 건네준다.`)}}
+ }
+ if(changed)save();
+ function save(){try{opts.save(cp(snap()))}catch(e){}}
 }
 function checkPetLeave(){
  const p=me.pet;if(!p)return;
@@ -12513,7 +12562,7 @@ function tryBadTrait(name){
  return grantTrait(name,BAD_TRAIT_CHANCE[name]||0);
 }
 try{if(syncMercs()){partyRender();opts.save(cp(snap()))}}catch(e){console.warn("syncMercs",e)}
-applyOfflinePet();
+applyOfflinePet();setTimeout(()=>{try{petFetchCheck()}catch(e){console.warn("pet fetch",e)}},2500);
 if(migrateDurableItems())try{opts.save(cp(snap()))}catch(e){}applyOfflineHunger();
 applyOfflineNightMp();
 T(tickNightMp,60000);
