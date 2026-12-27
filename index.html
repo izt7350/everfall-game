@@ -9299,6 +9299,17 @@ function titleGuildRoleOk(t){
 }
 function titleMaxAffection(){const a=me.affection||{};return Math.max(0,...Object.values(a).map(v=>+v||0))}
 function titleCodexCount(grade){return Object.keys(me.codexItems||{}).filter(n=>ITEM_BY_NAME[n]&&ITEM_BY_NAME[n].grade===grade).length}
+/* 2026-12-27 "쓰러지지 않고 N일" 칭호(T-119 7일, T-116 14일): 마지막으로 쓰러진 뒤(없으면 캐릭터 생성 뒤) 지난 날 수.
+   예전에 쓰러졌지만 시각 기록이 없는 캐릭터는 이 기능이 들어간 날부터 센다. */
+function titleNoDownDays(){
+ if(me.downed||me.deadPending)return 0;
+ let start=+titleCounter("battle.lastDownAt")||0;
+ if(!start){
+  if((+titleCounter("battle.downs")||0)>0){start=+titleCounter("battle.noDownBase")||0;if(!start)start=titleSet("battle.noDownBase",Date.now())}
+  else start=+char.createdAt||Date.now();
+ }
+ return Math.max(0,Math.floor((Date.now()-start)/864e5));
+}
 function titleCanEarn(t){
  const memo=String(t.memo||""),cond=String(t.cond||""),stats=Array.isArray(me.stats)?me.stats:[];
  let m;
@@ -9324,6 +9335,8 @@ function titleCanEarn(t){
  if(/cook\.recipes\.size\s*>=\s*(\d+)/.test(memo)){const n=+(memo.match(/cook\.recipes\.size\s*>=\s*(\d+)/)||[])[1]||0;return (me.crafted||[]).filter(x=>ITEM_BY_NAME[x]&&ITEM_BY_NAME[x].sub==="요리").length>=n}
  if(t.id==="T-117")return !!titleState.meta.will;
  if(t.id==="T-118")return (titleState.meta.deaths||0)>=3;
+ if(t.id==="T-119")return titleNoDownDays()>=7;
+ if(t.id==="T-116")return titleNoDownDays()>=14;
  if(t.id==="T-083")return !!me.pet;
  if(t.id==="T-085")return !!(me.pet&&+me.pet.affection>=100);
  if(t.id==="T-034"&&/도감/.test(cond))return Object.keys(me.codexMonsters||{}).length>=MONSTERS.length;
@@ -9430,6 +9443,7 @@ function titleProgress(t){
  if(m=memo.match(/cook\.recipes\.size\s*>=\s*(\d+)/)){push("요리 레시피",(me.crafted||[]).filter(x=>ITEM_BY_NAME[x]&&ITEM_BY_NAME[x].sub==="요리").length,+m[1],"개");return out}
  if(t.id==="T-117"){out.push({label:"유언",value:titleState.meta.will?"남김":"없음",done:!!titleState.meta.will});return out}
  if(t.id==="T-118"){const d=titleState.meta.deaths||0;out.push({label:"사망 횟수",value:`${d} / 3`,done:d>=3});return out}
+ if(t.id==="T-119"||t.id==="T-116"){push("쓰러지지 않은 날",Math.min(titleNoDownDays(),t.id==="T-116"?14:7),t.id==="T-116"?14:7,"일");return out}
  if(t.id==="T-083"){out.push({label:"애완동물",value:me.pet?me.pet.name:"없음",done:!!me.pet});return out}
  if(t.id==="T-034"&&/도감/.test(String(t.cond||""))){push("몬스터 도감",Object.keys(me.codexMonsters||{}).length,MONSTERS.length,"종");return out}
  if(t.guild){out.push({label:"길드",value:me.guildId?(guildTitleCache.role==="leader"?"길드장":guildTitleCache.role==="member"?"길드원":"길드 가입"):"미가입",done:titleGuildRoleOk(t)});return out}
@@ -9525,7 +9539,7 @@ function titleOnLog(type,text,data){
     }
    }else titleSet("battle.winStreak",0);
   }else if(type==="trap")titleAdd("explore.traps");
-  else if(type==="downed")titleAdd("battle.downs");
+  else if(type==="downed"){titleAdd("battle.downs");titleSet("battle.lastDownAt",Date.now())}
   else if(type==="revive"){if(!d.self)titleAdd("battle.revivedByOther")}
   else if(type==="expedition"){
    if(d.kind==="dungeon")titleAdd("explore.dungeon.total");
