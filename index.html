@@ -1315,7 +1315,12 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 .qslide input#qty:focus,#gameRoot .qslide input#qty:focus{border-bottom-color:var(--accent)!important;outline:none}
 .qslide input#qty::-webkit-outer-spin-button,.qslide input#qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
 .qslide .qof{font-size:13px;color:var(--dim);white-space:nowrap;margin-right:4px}
-.qslide input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--accent);cursor:pointer}
+.qslide input[type=range]{-webkit-appearance:none;appearance:none;display:block;width:100%;height:20px;margin:4px 0 0;background:transparent;cursor:pointer;--p:0%}
+#gameRoot .qslide input[type=range]{border:0!important;padding:0!important;background:transparent!important;box-shadow:none!important;min-height:0!important;height:20px!important;border-radius:0!important}
+.qslide input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) 0 var(--p),color-mix(in srgb,var(--line) 80%,transparent) var(--p) 100%)}
+.qslide input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:linear-gradient(to right,var(--accent) 0 var(--p),color-mix(in srgb,var(--line) 80%,transparent) var(--p) 100%)}
+.qslide input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:18px;height:18px;margin-top:-6px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
+.qslide input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);border:2px solid var(--panel);box-shadow:0 0 0 1px var(--accent)}
 .qslide .qticks{display:flex;justify-content:space-between;margin-top:4px}
 .qslide .qticks button{all:unset;cursor:pointer;font-size:12px;color:var(--dim);padding:3px 6px;border-radius:3px;white-space:nowrap}
 .qslide .qticks button:hover{color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}
@@ -1568,7 +1573,7 @@ const skillLvOf=(c,k)=>Math.max(0,Math.min(SKILL_MAX,Math.floor(+((c&&c.skills)|
 const negotiateOf=c=>{try{return Math.max(0,+(statusMods(c).negotiate)||0)}catch(e){return 0}}; // 상태(좋은 소식)의 교섭 %
 const talkBuyMult=c=>Math.max(.5,1-0.005*skillLvOf(c,"talk")-negotiateOf(c)/100);  // 교섭: 구매가 레벨당 -0.5% (Lv 20: -10%) + 상태 교섭 %
 const talkSellMult=c=>1+0.01*skillLvOf(c,"talk")+negotiateOf(c)/100;          // 교섭: 판매가 레벨당 +1% (Lv 20: +20%) + 상태 교섭 %
-const searchUpChance=c=>{let l5=0;try{l5=+(calcStats(c).luck5)||0}catch(e){}return 0.01*skillLvOf(c,"search")+0.005*l5}; /* 2026-12-28 행운 5 초과분 1당 +0.5% */         // 탐색: 드롭 1개마다 레벨당 1% 확률로 한 등급 위 (Lv 20: 20%)
+const searchUpChance=c=>{let l5=0;try{l5=+(calcStats(c).luck5)||0}catch(e){}return 0.01*skillLvOf(c,"search")+0.005*l5}; /* 2026-12-28 행운 1당 +0.5% */         // 탐색: 드롭 1개마다 레벨당 1% 확률로 한 등급 위 (Lv 20: 20%)
 const searchFindPct=c=>0.5*skillLvOf(c,"search");          // 탐색: 아이템 발견 +0.5%/Lv (Lv 20: +10%)
 const searchDoubleChance=c=>{const lv=skillLvOf(c,"search");return lv>=10?0.01*(lv-9):0}; // 탐색: Lv10+ 드롭 1개가 2개로 나올 확률 (Lv10 1% ~ Lv20 11%)
 const searchToolSaveChance=c=>0.01*skillLvOf(c,"search"); // 탐색: 탐사·채집 도구 내구도 절약 1%/Lv (Lv20 20%)
@@ -3142,9 +3147,9 @@ function calcStats(c){
  // 기본값 5 초과 1당 방어력 +2, 받는 피해 감소 +4% (체력 경감은 최대 50%).
  // (근력 1당 근접 공격력 +2와 같은 비중. 방어력은 피해 공식의 감소율 때문에 실제 피해 감소는 완만하다.)
  // 2026-12-28 능력치 재조정: 체력 피해 감소 1당 4% → 2.5% (상한 50% 유지)
- const vitDef=Math.max(0,(vit-5)*2),vitDmgRed=Math.max(0,Math.min(.5,(vit-5)*.025));
- // 2026-12-28 행운·지각 5 초과분 (아이템 발견·등급 상승·함정·조우에 사용)
- const luck5=Math.max(0,luck-5),per5=Math.max(0,per-5);
+ // 2026-12-28 사용자 요청: 5 초과분이 아니라 능력치 1부터 바로 적용 (luck5/per5 이름은 유지, 값은 능력치 전체)
+ const vitDef=Math.max(0,vit*2),vitDmgRed=Math.max(0,Math.min(.5,vit*.025));
+ const luck5=Math.max(0,luck),per5=Math.max(0,per);
  const pct=(v,p)=>Math.max(0,v*(1+(p||0)/100)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // 2026-11-15: 능력치 기본값(5)을 빼지 않음 — 공격·명중·회피·도주·치명·독서시간은 능력치 그대로 곱함 (HP·MP·허기만 기존대로 −5 기준)
  const baseCrit=5+1.0*(luck)+traitCrit+mods.critPct+nonWeaponCrit; /* 2026-12-28 행운 1당 치명타 1.5%→1.0% (상한 없음 유지) */ // 2026-11-21: 행운 1당 치명타 1.5%, 서클릿 3~15%, 무기 치명타 ×1.5 (상한 없음)
@@ -3590,10 +3595,10 @@ let statInfoOpen=null;
 const STAT_INFO=[
  {d:"힘. 근접 무기로 싸우는 캐릭터의 핵심 능력치.",e:[["근접 공격력","+2"],["근접 명중률","+1.5%p","최대 95%"],["적재 한도","+2"]]},
  {d:"몸놀림. 누구보다 먼저 움직이고 공격을 피한다.",e:[["속도 (전투 행동 순서)","+1"],["회피율","+1%p","최대 80%"],["도주 성공률","+0.5%p","최대 90%"]]},
- {d:"지식과 정신력. 마법과 학문의 바탕.",e:[["마법 공격력","+2"],["마법 명중률","+1.5%p","최대 95%"],["최대 MP","+10","5 초과분부터"],["책 읽는 시간","−2%","최소 50%까지"]]},
- {d:"운. 결정적인 한 방과 좋은 발견을 부른다.",e:[["치명타 확률","+1%p","상한 없음"],["치명타 피해","+1%p","최대 250%"],["아이템 발견","+1%","5 초과분부터"],["한 등급 위 아이템 확률","+0.5%p","5 초과분부터"]]},
- {d:"맷집. 오래 버티고 덜 다친다.",e:[["최대 HP","+10","5 초과분부터"],["최대 허기","+3","5 초과분부터"],["방어력","+2","5 초과분부터"],["받는 피해 감소","+2.5%","5 초과분부터 · 최대 50%"]]},
- {d:"눈썰미. 멀리 있는 적을 맞히고 위험을 먼저 알아챈다.",e:[["원거리 공격력","+2"],["원거리 명중률","+1.5%p","최대 95%"],["함정 피해 감소","+2%","5 초과분부터"],["함정에 걸릴 확률","−2%","5 초과분부터"],["몬스터 조우","−1%","5 초과분부터"],["아이템 발견","+0.5%","5 초과분부터"]]}
+ {d:"지식과 정신력. 마법과 학문의 바탕.",e:[["마법 공격력","+2"],["마법 명중률","+1.5%p","최대 95%"],["최대 MP","+10"],["책 읽는 시간","−2%","최소 50%까지"]]},
+ {d:"운. 결정적인 한 방과 좋은 발견을 부른다.",e:[["치명타 확률","+1%p","상한 없음"],["치명타 피해","+1%p","최대 250%"],["아이템 발견","+1%"],["한 등급 위 아이템 확률","+0.5%p"]]},
+ {d:"맷집. 오래 버티고 덜 다친다.",e:[["최대 HP","+10"],["최대 허기","+3"],["방어력","+2"],["받는 피해 감소","+2.5%","최대 50%"]]},
+ {d:"눈썰미. 멀리 있는 적을 맞히고 위험을 먼저 알아챈다.",e:[["원거리 공격력","+2"],["원거리 명중률","+1.5%p","최대 95%"],["함정 피해 감소","+2%"],["함정에 걸릴 확률","−2%"],["몬스터 조우","−1%"],["아이템 발견","+0.5%"]]}
 ];
 function statInfoPanel(i){
  const x=STAT_INFO[i];if(!x)return"";
@@ -5073,7 +5078,7 @@ ITEM_DATA.push(SPEED_POTION);ITEM_BY_NAME[SPEED_POTION.name]=SPEED_POTION;regist
 // 원본은 쪽지로 1번 보낼 수 있고, 다른 사람에게서 받은 것은 '회귀의 성수 (귀속)'이 되어 다시는 넘길 수 없다.
 var REGRESS="회귀의 성수",REGRESS_B="회귀의 성수 (귀속)";
 function isRegress(n){return n==="회귀의 성수"||n==="회귀의 성수 (귀속)"}
-for(const [nmx,extra] of [[REGRESS,"쪽지로 한 번 다른 사람에게 보낼 수 있다. 받은 사람의 것은 귀속된다."],[REGRESS_B,"귀속된 성수라 다른 사람에게 넘길 수 없다."]]){
+for(const [nmx,extra] of [[REGRESS,"(남은 거래 가능 횟수:1)"],[REGRESS_B,"(남은 거래 가능 횟수:0)"]]){
  const d={id:nmx===REGRESS?"ITM-RG01":"ITM-RG02",name:nmx,category:"소모품",sub:"특수 포션",grade:"신화",weight:.2,effect:"능력치 재분배 (모든 능력치를 시작값으로 되돌리고 포인트 환급)",desc:"솔레니아 대성당에서 축복한 성수. 마시면 몸에 새긴 단련이 처음으로 되돌아간다. "+extra,use:"사용",field:"없음",fieldStars:"",dungeon:"없음",dungeonStars:"",tag:"특수",note:"특수 아이템 · 드롭/제작 불가"};
  ITEM_DATA.push(d);ITEM_BY_NAME[nmx]=d;registerItem(nmx,true);
 }
@@ -5653,10 +5658,10 @@ function openBox(x){
 function qtyHtml(max){
  // 2026-12-28 개수 선택: 숫자 직접 입력 + −/＋ + 슬라이더 + [최소][절반][최대]
  const half=Math.max(1,Math.floor(max/2));
- return `<div class="qslide"><div class="qtop"><span class="qlab">개수</span><div class="qnum"><button type="button" class="qpm" data-q="-1" aria-label="1개 빼기">−</button><input type="number" inputmode="numeric" id="qty" min="1" max="${max}" value="1" aria-label="개수" oninput="var r=document.getElementById('qtyR');if(r)r.value=this.value"><span class="qof">/ ${max}</span><button type="button" class="qpm" data-q="1" aria-label="1개 더하기">＋</button></div></div>${max>1?`<input type="range" id="qtyR" min="1" max="${max}" value="1" aria-label="개수 조절" oninput="var q=document.getElementById('qty');if(q){q.value=this.value;q.dispatchEvent(new Event('input',{bubbles:true}))}"><div class="qticks"><button type="button" data-q="min">최소 1</button>${max>=4?`<button type="button" data-q="half">절반 ${half}</button>`:""}<button type="button" data-q="max">최대 ${max}</button></div>`:""}</div>`;
+ return `<div class="qslide"><div class="qtop"><span class="qlab">개수</span><div class="qnum"><button type="button" class="qpm" data-q="-1" aria-label="1개 빼기">−</button><input type="number" inputmode="numeric" id="qty" min="1" max="${max}" value="1" aria-label="개수" oninput="var r=document.getElementById('qtyR');if(r){r.value=this.value;r.style.setProperty('--p',Math.max(0,Math.min(100,(r.value-r.min)/Math.max(1,r.max-r.min)*100))+'%')}"><span class="qof">/ ${max}</span><button type="button" class="qpm" data-q="1" aria-label="1개 더하기">＋</button></div></div>${max>1?`<input type="range" id="qtyR" min="1" max="${max}" value="1" style="--p:0%" aria-label="개수 조절" oninput="var r=this;r.style.setProperty('--p',Math.max(0,Math.min(100,(r.value-r.min)/Math.max(1,r.max-r.min)*100))+'%');var q=document.getElementById('qty');if(q){q.value=this.value;q.dispatchEvent(new Event('input',{bubbles:true}))}"><div class="qticks"><button type="button" data-q="min">최소 1</button>${max>=4?`<button type="button" data-q="half">절반 ${half}</button>`:""}<button type="button" data-q="max">최대 ${max}</button></div>`:""}</div>`;
 }
 
-function qtyVal(max){const el=$("qty");let v=Math.floor(+((el&&el.value)||1));if(!isFinite(v)||v<1)v=1;if(v>max)v=max;if(el)el.value=v;const r=$("qtyR");if(r)r.value=v;return v}
+function qtyVal(max){const el=$("qty");let v=Math.floor(+((el&&el.value)||1));if(!isFinite(v)||v<1)v=1;if(v>max)v=max;if(el)el.value=v;const r=$("qtyR");if(r){r.value=v;r.style.setProperty("--p",Math.max(0,Math.min(100,(r.value-r.min)/Math.max(1,r.max-r.min)*100))+"%")}return v}
 function qtyClick(e,max){const b=e.target.closest("[data-q]");if(!b)return;const el=$("qty");if(!el)return;let v=Math.floor(+el.value||1);const q=b.dataset.q;if(q==="max")v=max;else if(q==="min")v=1;else if(q==="half")v=Math.max(1,Math.floor(max/2));else v+=(q==="-1"?-1:1);v=Math.max(1,Math.min(max,v));el.value=v;try{el.dispatchEvent(new Event("input",{bubbles:true}))}catch(_){}} // 2026-12-28 모두 선택(최대)/모두 빼기(1개)
 function takeItems(n,qty,prefer){const out=[];if(qty===1&&prefer!=null){const ix=me.inv.indexOf(prefer);if(ix>=0){out.push(me.inv.splice(ix,1)[0]);return out}}for(let k=0;k<qty;k++){const ix=me.inv.findIndex(y=>nm(y)===n);if(ix<0)break;out.push(me.inv.splice(ix,1)[0])}return out}
 const READ_HOURS={"초급":1,"중급":2,"고급":3,"전문":4};
@@ -8986,7 +8991,7 @@ function exploreUsed(){
 }
 $("explore").onclick=()=>{if(actionLock("휴식 중에는 수색할 수 없습니다."))return;const used=exploreUsed();if(used>=EXPLORE_DAILY_LIMIT)return toast(`오늘의 주변 수색 한도를 모두 사용했습니다. (${EXPLORE_DAILY_LIMIT}/${EXPLORE_DAILY_LIMIT})`);const left=EXPLORE_COOLDOWN-(Date.now()-(me.lastExplore||0));if(left>0)return toast(`수색 쿨타임 ${Math.ceil(left/1000)}초`);if(!starvationActionCost())return;me.lastExplore=Date.now();me.exploreDay=exploreDayKey();me.exploreCount=(Math.floor(+me.exploreCount||0))+1;spendHunger(1);if(me.hunger[0]<=0){checkVitals();return}if(!me.pet&&Date.now()>=(+me.petAdoptLockUntil||0)&&Math.random()<.005){showPetDiscovery();return}let metMonster=false;try{titleTrackExplore()}catch(e){};const tier=battleStars(),areaObj=(()=>{try{return AR(me.area)}catch(e){return null}})(),r=Math.random(),encRed=Math.min(.8,calcStats(me).encounterRed);
  // 함정도 아이템 획득·전투처럼 탐사 결과 중 하나로 출력한다.
- const trapChance=.05*(1-Math.min(.8,traitTotal("trapRed")+(calcStats(me).trapAvoid||0))); /* 2026-12-28 지각 5 초과분 1당 함정 확률 -2% */
+ const trapChance=.05*(1-Math.min(.8,traitTotal("trapRed")+(calcStats(me).trapAvoid||0))); /* 2026-12-28 지각 1당 함정 확률 -2% */
  wearTools(["낡은 지도서","은신 도구"]);
  if(Math.random()<trapChance){
   const trapRed=calcStats(me).trapDamageRed||0;
