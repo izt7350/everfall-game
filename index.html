@@ -1287,6 +1287,46 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 :root:is([data-theme="dark"],[data-theme="black"],[data-theme="pitch"]) #gameRoot .stage img.map-art{filter:invert(.9) brightness(.95)!important;opacity:.85!important}
 /* 그림 지도 위에서는 연결선을 또렷하게 */
 #gameRoot .stage:has(img.map-art) .ed{stroke:var(--text);stroke-width:.32;opacity:.55}
+
+/* 2026-12-28 기본 능력치 효과 펼침 */
+#gameRoot .strow .st-name{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:4px;color:var(--dim)}
+#gameRoot .strow .st-name:hover,#gameRoot .strow.open .st-name{color:var(--text)}
+#gameRoot .strow .st-name .tcaret{font-size:10px;transition:transform .15s;opacity:.7}
+#gameRoot .strow.open .st-name .tcaret{transform:rotate(180deg)}
+#gameRoot .strow .st-name:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:2px}
+#gameRoot .st-info{grid-column:1/-1;border:1px solid var(--line);border-radius:6px;background:var(--panel);padding:12px 14px;margin:2px 0 4px;display:flex;flex-direction:column;gap:4px}
+#gameRoot .st-info-h{font-size:14px;font-weight:700;color:var(--text);padding-bottom:7px;margin-bottom:4px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
+#gameRoot .st-info-h small{font-size:12px;font-weight:400;color:var(--dim)}
+#gameRoot .st-info-cap{font-size:11px;color:var(--dim);letter-spacing:.04em}
+#gameRoot .st-info-row{display:flex;justify-content:space-between;gap:10px;font-size:13px;line-height:21px;border-bottom:1px dotted color-mix(in srgb,var(--line) 70%,transparent)}
+#gameRoot .st-info-row span{color:var(--text)}
+#gameRoot .st-info-row em{font-style:normal;color:var(--dim);font-size:11px;margin-left:6px}
+#gameRoot .st-info-row b{color:var(--accent-text);font-variant-numeric:tabular-nums;white-space:nowrap}
+#gameRoot .st-info-foot{margin:6px 0 0;font-size:11px;line-height:17px;color:var(--dim)}
+
+/* 2026-12-28 개수 선택 (숫자 입력 + 슬라이더) */
+.qslide{margin:12px 0 6px}
+.qslide .qtop{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.qslide .qlab{font-size:13px;color:var(--dim);white-space:nowrap}
+.qslide .qnum{display:flex;align-items:center;gap:6px}
+.qslide .qpm{all:unset;cursor:pointer;flex:none;width:30px;height:30px;border:1px solid var(--line);border-radius:4px;text-align:center;line-height:30px;font-size:16px;background:var(--panel2);color:var(--text)}
+.qslide .qpm:hover{border-color:var(--text)}
+.qslide input#qty,#gameRoot .qslide input#qty{all:unset;box-sizing:border-box!important;width:68px!important;height:36px!important;text-align:right!important;font-size:22px!important;font-weight:700!important;color:var(--text)!important;font-variant-numeric:tabular-nums;background:transparent!important;border:0!important;border-bottom:1px solid var(--line)!important;border-radius:0!important;padding:0 2px!important;box-shadow:none!important;-moz-appearance:textfield}
+.qslide input#qty:focus,#gameRoot .qslide input#qty:focus{border-bottom-color:var(--accent)!important;outline:none}
+.qslide input#qty::-webkit-outer-spin-button,.qslide input#qty::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+.qslide .qof{font-size:13px;color:var(--dim);white-space:nowrap;margin-right:4px}
+.qslide input[type=range]{display:block;width:100%;margin:4px 0 0;accent-color:var(--accent);cursor:pointer}
+.qslide .qticks{display:flex;justify-content:space-between;margin-top:4px}
+.qslide .qticks button{all:unset;cursor:pointer;font-size:12px;color:var(--dim);padding:3px 6px;border-radius:3px;white-space:nowrap}
+.qslide .qticks button:hover{color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}
+/* 좁은 곳(거래·쪽지): 한 묶음 [최소|수량|최대] */
+.qseg-s{display:inline-flex;align-items:stretch;flex:none;border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--panel2)}
+.qseg-s button,.trade-item .qseg-s button{all:unset;cursor:pointer;padding:0 7px;font-size:11px;line-height:24px;color:var(--dim);white-space:nowrap;border:0}
+.qseg-s>*+*{border-left:1px solid var(--line)!important}
+.qseg-s button[data-tqstep],.qseg-s button[data-nq="-1"],.qseg-s button[data-nq="1"]{padding:0 6px;font-size:13px;color:var(--text)}
+.qseg-s button:hover{color:var(--text);background:color-mix(in srgb,var(--text) 7%,transparent)}
+.qseg-s input{border:0!important;border-radius:0!important;background:transparent!important;margin:0!important;text-align:center}
+.qseg-s>input:not(:first-child){border-left:1px solid var(--line)!important}
 </style>
 </head>
 <body>
@@ -1528,7 +1568,7 @@ const skillLvOf=(c,k)=>Math.max(0,Math.min(SKILL_MAX,Math.floor(+((c&&c.skills)|
 const negotiateOf=c=>{try{return Math.max(0,+(statusMods(c).negotiate)||0)}catch(e){return 0}}; // 상태(좋은 소식)의 교섭 %
 const talkBuyMult=c=>Math.max(.5,1-0.005*skillLvOf(c,"talk")-negotiateOf(c)/100);  // 교섭: 구매가 레벨당 -0.5% (Lv 20: -10%) + 상태 교섭 %
 const talkSellMult=c=>1+0.01*skillLvOf(c,"talk")+negotiateOf(c)/100;          // 교섭: 판매가 레벨당 +1% (Lv 20: +20%) + 상태 교섭 %
-const searchUpChance=c=>0.01*skillLvOf(c,"search");         // 탐색: 드롭 1개마다 레벨당 1% 확률로 한 등급 위 (Lv 20: 20%)
+const searchUpChance=c=>{let l5=0;try{l5=+(calcStats(c).luck5)||0}catch(e){}return 0.01*skillLvOf(c,"search")+0.005*l5}; /* 2026-12-28 행운 5 초과분 1당 +0.5% */         // 탐색: 드롭 1개마다 레벨당 1% 확률로 한 등급 위 (Lv 20: 20%)
 const searchFindPct=c=>0.5*skillLvOf(c,"search");          // 탐색: 아이템 발견 +0.5%/Lv (Lv 20: +10%)
 const searchDoubleChance=c=>{const lv=skillLvOf(c,"search");return lv>=10?0.01*(lv-9):0}; // 탐색: Lv10+ 드롭 1개가 2개로 나올 확률 (Lv10 1% ~ Lv20 11%)
 const searchToolSaveChance=c=>0.01*skillLvOf(c,"search"); // 탐색: 탐사·채집 도구 내구도 절약 1%/Lv (Lv20 20%)
@@ -2637,7 +2677,7 @@ function norm(c){const a=(v,d)=>Array.isArray(v)?v:d,pr=(v,d)=>Array.isArray(v)&
  o.codexItems=c.codexItems&&typeof c.codexItems==="object"&&!Array.isArray(c.codexItems)?Object.fromEntries(Object.entries(c.codexItems).filter(([n,t])=>n&&isFinite(+t)).slice(-600).map(([n,t])=>[String(n),+t])):{};
  o.titles=c.titles&&typeof c.titles==="object"?{earned:c.titles.earned&&typeof c.titles.earned==="object"?c.titles.earned:{},equipped:typeof c.titles.equipped==="string"?c.titles.equipped:null,counters:c.titles.counters&&typeof c.titles.counters==="object"?c.titles.counters:{},retroLogs:!!c.titles.retroLogs,...(Number.isFinite(+c.titles.seenAt)&&c.titles.seenAt!=null?{seenAt:+c.titles.seenAt}:{})}:{earned:{},equipped:null,counters:{},retroLogs:false};
  o.codexMonsters=c.codexMonsters&&typeof c.codexMonsters==="object"&&!Array.isArray(c.codexMonsters)?Object.fromEntries(Object.entries(c.codexMonsters).filter(([n,t])=>n&&isFinite(+t)).slice(-120).map(([n,t])=>[String(n),+t])):{};
- o.speedPotionGrant=!!c.speedPotionGrant;o.speedPotionGrant2=!!c.speedPotionGrant2;o.dunBoxGrant1=!!c.dunBoxGrant1;o.mpGrant50=!!c.mpGrant50;o.partyBattleSeen=typeof c.partyBattleSeen==="string"?c.partyBattleSeen.slice(0,80):"";o.itemLogSeq=Math.max(0,Math.floor(+c.itemLogSeq||0));o.rideSeen=typeof c.rideSeen==="string"?c.rideSeen.slice(-600):"";o.inbox=Array.isArray(c.inbox)?c.inbox.filter(x=>x&&typeof x==="object"&&x.k).slice(0,40):[];o.outReqs=Array.isArray(c.outReqs)?c.outReqs.filter(x=>x&&typeof x==="object"&&x.rid).slice(-30):[];o.pendingRun=c.pendingRun&&typeof c.pendingRun==="object"&&c.pendingRun.id?{id:String(c.pendingRun.id).slice(0,60),kind:c.pendingRun.kind==="dungeon"?"dungeon":"long",min:+c.pendingRun.min||30,startAt:+c.pendingRun.startAt||0,runLeader:c.pendingRun.runLeader||null,partyId:c.pendingRun.partyId||null,at:+c.pendingRun.at||0}:null;
+ o.speedPotionGrant=!!c.speedPotionGrant;o.statRespec1=!!c.statRespec1;o.regressGrant1=!!c.regressGrant1;o.speedPotionGrant2=!!c.speedPotionGrant2;o.dunBoxGrant1=!!c.dunBoxGrant1;o.mpGrant50=!!c.mpGrant50;o.partyBattleSeen=typeof c.partyBattleSeen==="string"?c.partyBattleSeen.slice(0,80):"";o.itemLogSeq=Math.max(0,Math.floor(+c.itemLogSeq||0));o.rideSeen=typeof c.rideSeen==="string"?c.rideSeen.slice(-600):"";o.inbox=Array.isArray(c.inbox)?c.inbox.filter(x=>x&&typeof x==="object"&&x.k).slice(0,40):[];o.outReqs=Array.isArray(c.outReqs)?c.outReqs.filter(x=>x&&typeof x==="object"&&x.rid).slice(-30):[];o.pendingRun=c.pendingRun&&typeof c.pendingRun==="object"&&c.pendingRun.id?{id:String(c.pendingRun.id).slice(0,60),kind:c.pendingRun.kind==="dungeon"?"dungeon":"long",min:+c.pendingRun.min||30,startAt:+c.pendingRun.startAt||0,runLeader:c.pendingRun.runLeader||null,partyId:c.pendingRun.partyId||null,at:+c.pendingRun.at||0}:null;
  o.friends=c.friends&&typeof c.friends==="object"?Object.fromEntries(Object.entries(c.friends).filter(([id,f])=>id&&f&&typeof f==="object").slice(0,120).map(([id,f])=>[String(id),{name:String(f.name||"").slice(0,16),nick:String(f.nick||"").slice(0,16),rel:String(f.rel||"").slice(0,12),at:+f.at||0,pending:!!f.pending}])):{};
  o.potionLock=Array.isArray(c.potionLock)?c.potionLock.filter(x=>typeof x==="string").slice(-100):[];
  o.itemLock=Array.isArray(c.itemLock)?c.itemLock.filter(x=>typeof x==="string").slice(-1000):[];
@@ -3101,10 +3141,13 @@ function calcStats(c){
  // 체력은 HP뿐 아니라 방어력·피해 경감에도 기여한다.
  // 기본값 5 초과 1당 방어력 +2, 받는 피해 감소 +4% (체력 경감은 최대 50%).
  // (근력 1당 근접 공격력 +2와 같은 비중. 방어력은 피해 공식의 감소율 때문에 실제 피해 감소는 완만하다.)
- const vitDef=Math.max(0,(vit-5)*2),vitDmgRed=Math.max(0,Math.min(.5,(vit-5)*.04));
+ // 2026-12-28 능력치 재조정: 체력 피해 감소 1당 4% → 2.5% (상한 50% 유지)
+ const vitDef=Math.max(0,(vit-5)*2),vitDmgRed=Math.max(0,Math.min(.5,(vit-5)*.025));
+ // 2026-12-28 행운·지각 5 초과분 (아이템 발견·등급 상승·함정·조우에 사용)
+ const luck5=Math.max(0,luck-5),per5=Math.max(0,per-5);
  const pct=(v,p)=>Math.max(0,v*(1+(p||0)/100)),clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 // 2026-11-15: 능력치 기본값(5)을 빼지 않음 — 공격·명중·회피·도주·치명·독서시간은 능력치 그대로 곱함 (HP·MP·허기만 기존대로 −5 기준)
- const baseCrit=5+1.5*(luck)+traitCrit+mods.critPct+nonWeaponCrit; // 2026-11-21: 행운 1당 치명타 1.5%, 서클릿 3~15%, 무기 치명타 ×1.5 (상한 없음)
+ const baseCrit=5+1.0*(luck)+traitCrit+mods.critPct+nonWeaponCrit; /* 2026-12-28 행운 1당 치명타 1.5%→1.0% (상한 없음 유지) */ // 2026-11-21: 행운 1당 치명타 1.5%, 서클릿 3~15%, 무기 치명타 ×1.5 (상한 없음)
  const baseCritDmg=150+1.0*(luck)+skillMax+mods.critDmgPct+nonWeaponCd;
  const critOf=w=>Math.max(0,baseCrit+(w?w.crit:0));// 2026-11-15 치명타 상한 50% 제거 (100% 이상이면 매번 치명타)
  const critDmgOf=w=>Math.min(250,baseCritDmg+(w?w.cd:0));
@@ -3123,7 +3166,7 @@ function calcStats(c){
   speed:Math.max(1,Math.round((10+agi-weightPenalty+traitSpeed+mods.speedFlat)*(1+(mods.speedPct||0)/100))),
   int,weight,capacity,weightPenalty,
   evasion:clamp(5+1.0*(agi)+1.0*S("stealth")+traitEva+equipEva+tools.stealth+(mods.stealth||0)+mods.evasionPct,0,80),// 2026-11-15 회피 상한 40→80, 민첩 계수 0.8→1.0, 은신 계수 0.5→1.0
-  flee:clamp(50+1.0*(agi)+1.0*S("stealth")+traitFlee+tools.fleePct+tools.stealth+(mods.stealth||0)+mods.fleePct,0,90),
+  flee:clamp(50+0.5*(agi)+1.0*S("stealth")+traitFlee+tools.fleePct+tools.stealth+(mods.stealth||0)+mods.fleePct,0,90),
   critChance:Math.max(critOf(mw),critOf(rw),critOf(gw)),
   critDamage:Math.max(critDmgOf(mw),critDmgOf(rw),critDmgOf(gw)),
   meleeCritChance:critOf(mw),rangedCritChance:critOf(rw),magicCritChance:critOf(gw),
@@ -3136,16 +3179,18 @@ function calcStats(c){
   dmgRed:Math.min(.6,(jt.dmgRed||0)+traitDmgRed+equipDmgRed+vitDmgRed),
   vitDmgRed,
   lowHpRed:traitLowHp,
-  encounterRed:Math.max(-.3,Math.min(.8,Math.max(0,traitEncPos-(mods.encounterPct||0)/100+(tools.encounterRed||0)/100))+traitEncNeg), // 상태의 encounterPct: 음수면 조우 감소 / 부정 특성(소란스러움)은 조우를 늘린다
+  encounterRed:Math.max(-.3,Math.min(.8,Math.max(0,traitEncPos-(mods.encounterPct||0)/100+(tools.encounterRed||0)/100+0.01*per5))+traitEncNeg), // 상태의 encounterPct: 음수면 조우 감소 / 부정 특성(소란스러움)은 조우를 늘린다
   expDmgRed:Math.min(.5,traitExpDmg+survivalExpDmgRed(c)),
   dmgTakenPct:mods.dmgTakenPct||0,
   resistPct:(mods.resistPct||0)+equipResist+tools.resistPct,
-  trapDamageRed:Math.min(80,equipTrapRed+survivalTrapRed(c)),
+  trapDamageRed:Math.min(80,equipTrapRed+survivalTrapRed(c)+2*per5),
+  trapAvoid:Math.min(.8,0.02*per5),
+  luck,per,luck5,per5,
   survivalEnvResist:survivalEnvResist(c),
   healPct:(mods.healPct||0)+tools.hpHealPct,
   hpRegenPct:mods.hpRegenPct||0,
   mpRegenPct:(mods.mpRegenPct||0)+equipMpRegen,
-  itemFind:Math.max(-50,Math.min(100,equipItemFind+(mods.dropPct||0)+tools.itemFind+searchFindPct(c))),
+  itemFind:Math.max(-50,Math.min(100,equipItemFind+(mods.dropPct||0)+tools.itemFind+searchFindPct(c)+1.0*luck5+0.5*per5)),
   moveSpeed:Math.max(-50,Math.min(70,equipMove+(mods.movePct||0)+tools.moveSpeed+survivalMove(c))),
   weightRed:equipWeightRed,
   hungerRed:equipHungerRed+tools.hungerRed+(jt.hungerRed||0),
@@ -3336,7 +3381,7 @@ const initialMageTrait=hasSavedSkills?(char.mageTraitMagic5===2?2:!!char.mageTra
 const initialPriestTrait=hasSavedSkills?(char.priestTraitHeal5===2?2:0):2;
 const me={name:char.name,origin:char.origin,day,job:char.job,cont:char.cont||char.origin,area:char.area||"cap",sub:char.sub||null,travel:char.travel||null,gold:char.gold??100,
  inv:cp(char.items||[]),equipped:cp(char.equipped||{}),vehicles:cp(char.vehicles||[]),pet:cp(char.pet||null),petAdoptLockUntil:Math.max(0,+char.petAdoptLockUntil||0),ground:cp(char.ground||{}),blocked:cp(char.blocked||[]),
- hp:cp(char.hp||[100,100]),mp:cp(char.mp||[100,100]),hunger:cp(char.hunger||[100,100]),isAdmin:!!opts.admin,speedPotionGrant:!!char.speedPotionGrant,speedPotionGrant2:!!char.speedPotionGrant2,dunBoxGrant1:!!char.dunBoxGrant1,mpGrant50:!!char.mpGrant50,partyBattleSeen:typeof char.partyBattleSeen==="string"?char.partyBattleSeen:"",itemLogSeq:Math.max(0,Math.floor(+char.itemLogSeq||0)),pendingRun:char.pendingRun||null,proposalMissedId:char.proposalMissedId?String(char.proposalMissedId):null,rideSeen:char.rideSeen||"",inbox:Array.isArray(char.inbox)?char.inbox:[],outReqs:Array.isArray(char.outReqs)?char.outReqs:[],friends:char.friends&&typeof char.friends==="object"?cp(char.friends):{},fx:cp(char.fx||[]),
+ hp:cp(char.hp||[100,100]),mp:cp(char.mp||[100,100]),hunger:cp(char.hunger||[100,100]),isAdmin:!!opts.admin,speedPotionGrant:!!char.speedPotionGrant,statRespec1:!!char.statRespec1,regressGrant1:!!char.regressGrant1,speedPotionGrant2:!!char.speedPotionGrant2,dunBoxGrant1:!!char.dunBoxGrant1,mpGrant50:!!char.mpGrant50,partyBattleSeen:typeof char.partyBattleSeen==="string"?char.partyBattleSeen:"",itemLogSeq:Math.max(0,Math.floor(+char.itemLogSeq||0)),pendingRun:char.pendingRun||null,proposalMissedId:char.proposalMissedId?String(char.proposalMissedId):null,rideSeen:char.rideSeen||"",inbox:Array.isArray(char.inbox)?char.inbox:[],outReqs:Array.isArray(char.outReqs)?char.outReqs:[],friends:char.friends&&typeof char.friends==="object"?cp(char.friends):{},fx:cp(char.fx||[]),
  color:/^#[0-9a-fA-F]{6}$/.test(char.color||"")?char.color:"#CB3533",
  photo:okPhoto(char.photo)?char.photo:null,
  traits:cp(Array.isArray(char.traits)?char.traits:(char.trait?[char.trait]:[])),
@@ -3540,6 +3585,47 @@ function stageSkill(key,d){
  renderStatus();
 }
 function resetAlloc(){statDraft={};skillDraft={};renderStatus()}
+/* 2026-12-28 기본 능력치 효과 설명: 능력치 이름을 누르면 NPC 대화창처럼 아래로 펼쳐진다 */
+let statInfoOpen=null;
+const STAT_INFO=[
+ {d:"힘. 근접 무기로 싸우는 캐릭터의 핵심 능력치.",e:[["근접 공격력","+2"],["근접 명중률","+1.5%p","최대 95%"],["적재 한도","+2"]]},
+ {d:"몸놀림. 누구보다 먼저 움직이고 공격을 피한다.",e:[["속도 (전투 행동 순서)","+1"],["회피율","+1%p","최대 80%"],["도주 성공률","+0.5%p","최대 90%"]]},
+ {d:"지식과 정신력. 마법과 학문의 바탕.",e:[["마법 공격력","+2"],["마법 명중률","+1.5%p","최대 95%"],["최대 MP","+10","5 초과분부터"],["책 읽는 시간","−2%","최소 50%까지"]]},
+ {d:"운. 결정적인 한 방과 좋은 발견을 부른다.",e:[["치명타 확률","+1%p","상한 없음"],["치명타 피해","+1%p","최대 250%"],["아이템 발견","+1%","5 초과분부터"],["한 등급 위 아이템 확률","+0.5%p","5 초과분부터"]]},
+ {d:"맷집. 오래 버티고 덜 다친다.",e:[["최대 HP","+10","5 초과분부터"],["최대 허기","+3","5 초과분부터"],["방어력","+2","5 초과분부터"],["받는 피해 감소","+2.5%","5 초과분부터 · 최대 50%"]]},
+ {d:"눈썰미. 멀리 있는 적을 맞히고 위험을 먼저 알아챈다.",e:[["원거리 공격력","+2"],["원거리 명중률","+1.5%p","최대 95%"],["함정 피해 감소","+2%","5 초과분부터"],["함정에 걸릴 확률","−2%","5 초과분부터"],["몬스터 조우","−1%","5 초과분부터"],["아이템 발견","+0.5%","5 초과분부터"]]}
+];
+function statInfoPanel(i){
+ const x=STAT_INFO[i];if(!x)return"";
+ return `<div class="st-info"><div class="st-info-h">${STATS[i]}<small>${esc(x.d)}</small></div><div class="st-info-cap">1포인트당</div>${x.e.map(([k,v,n])=>`<div class="st-info-row"><span>${esc(k)}${n?`<em>${esc(n)}</em>`:""}</span><b>${esc(v)}</b></div>`).join("")}<p class="st-info-foot">장비에 붙은 능력치 보너스도 똑같이 계산됩니다. 최종 수치는 아래 전투·생존 능력치에서 확인할 수 있습니다.</p></div>`;
+}
+/* 2026-12-28 능력치 재조정 기념 1회 무료 재분배: 모든 능력치를 시작값(5 + 직업 보너스 + 특성 민첩)으로 되돌리고 그만큼 포인트로 돌려준다. */
+function respecBase(){
+ const b=[BASE,BASE,BASE,BASE,BASE,BASE],js=JOB_STAT[me.job]||JOB_STAT[JOB_ALIAS[me.job]];
+ if(js)b[js[0]]+=js[1];
+ (me.traits||[]).forEach(t=>{const tr=TRAITS[t];if(tr&&tr.agi)b[1]+=tr.agi});
+ return b;
+}
+function respecRefund(){const b=respecBase();return STATS.reduce((a,_,i)=>a+Math.max(0,(+me.stats[i]||0)-b[i]),0)}
+function askRespecItem(i){
+ const x=me.inv[i];if(x==null||!isRegress(nm(x)))return;const name=nm(x);
+ if(me.isAdmin)return toast("GM 캐릭터는 사용할 수 없습니다.");
+ const n=respecRefund();
+ if(n<=0)return toast("모든 능력치가 이미 시작값이라 되돌릴 것이 없습니다.");
+ pop(name,`<p>성수를 마시면 모든 능력치가 시작값으로 돌아가고 <b>능력치 포인트 ${n}개</b>를 돌려받습니다. 받은 포인트는 바로 다시 찍을 수 있어요.</p><p class="dim sm">성수 1개가 사라지며, 되돌릴 수 없습니다.</p>`,[{t:"마시기",c:"",fn:()=>doRespecItem(x)},{t:"취소"}]);
+}
+function doRespecItem(x){
+ let idx=me.inv.indexOf(x);if(idx<0)idx=me.inv.findIndex(y=>isRegress(nm(y)));if(idx<0)return toast("성수가 없습니다.");
+ const b=respecBase(),n=respecRefund();if(n<=0)return;
+ const used=nm(me.inv[idx]);
+ try{itemReason(used+" 사용 · 능력치 재분배")}catch(e){}
+ me.inv.splice(idx,1);
+ me.stats=STATS.map((_,i)=>Math.min(+me.stats[i]||0,b[i]));
+ me.statPts=Math.max(0,Math.floor(+me.statPts||0))+n;me.statRespec1=true;statDraft={};
+ try{syncVitals()}catch(e){}
+ try{opts.save(cp(snap()))}catch(e){}
+ bag();renderStatus();toast(`능력치 포인트 ${n}개를 돌려받았습니다. 상태 탭에서 다시 찍어 주세요.`);
+}
 function confirmAlloc(){
  if(me.downed||me.deadPending)return toast("쓰러진 상태에서는 능력치를 확정할 수 없습니다.");
  const statTotal=draftSum(statDraft),skillTotal=draftSum(skillDraft);
@@ -4323,9 +4409,9 @@ function statusTreatment(d){
 function cureChance(d,self=false,remainMs=null){
  const rates=d&&d.cure?d.cure:null;
  const base=(rates&&(self?rates.self:rates.other))??(self?50:60);
- const int=Math.max(1,+((calcStats(me).int)||5)),intBonus=Math.max(0,int-5)*2;
- // 치유 기능 레벨 1당 치료 성공률 +1.5%p
- const heal=Math.max(0,Math.min(SKILL_MAX,+((me.skills||{}).heal||0))),healBonus=heal*1.5;
+ const intBonus=0; /* 2026-12-28 지력 보너스 제거 → 치유 기능으로 이전 */
+ // 치유 기능 레벨 1당 치료 성공률 +2%p (2026-12-28: 1.5→2, 지력 보너스 대신)
+ const heal=Math.max(0,Math.min(SKILL_MAX,+((me.skills||{}).heal||0))),healBonus=heal*2;
  const hours=remainMs!=null?Math.max(0,+remainMs)/3600000:(d&&d.min>0?d.min/60:24);
  const durationPenalty=Math.min(25,Math.ceil(hours)*2);
  // 타인 치료가 항상 자신 치료보다 높도록 상·하한을 분리한다 (자신 30~90%, 타인 35~95%).
@@ -4983,6 +5069,15 @@ for(let i=RECIPES.length-1;i>=0;i--){
 // ---- 특수 아이템: 이동속도 증가 포션 ----
 const SPEED_POTION={id:"ITM-SP01",name:"이동속도 증가 포션",category:"소모품",sub:"특수 포션",grade:"신화",weight:.3,effect:"이동 속도 +70% (3시간)",desc:"이동 속도가 70% 증가하는 특수 포션. 효과가 3시간 지속된다. 어디에서도 드랍되지 않고 제작할 수도 없다.",use:"사용",field:"없음",fieldStars:"",dungeon:"없음",dungeonStars:"",tag:"특수",note:"특수 아이템 · 드롭/제작 불가"};
 ITEM_DATA.push(SPEED_POTION);ITEM_BY_NAME[SPEED_POTION.name]=SPEED_POTION;registerItem(SPEED_POTION.name,true);
+// ---- 특수 아이템: 회귀의 성수 (2026-12-28 능력치 재조정 기념 1회 재분배) ----
+// 원본은 쪽지로 1번 보낼 수 있고, 다른 사람에게서 받은 것은 '회귀의 성수 (귀속)'이 되어 다시는 넘길 수 없다.
+var REGRESS="회귀의 성수",REGRESS_B="회귀의 성수 (귀속)";
+function isRegress(n){return n==="회귀의 성수"||n==="회귀의 성수 (귀속)"}
+for(const [nmx,extra] of [[REGRESS,"쪽지로 한 번 다른 사람에게 보낼 수 있다. 받은 사람의 것은 귀속된다."],[REGRESS_B,"귀속된 성수라 다른 사람에게 넘길 수 없다."]]){
+ const d={id:nmx===REGRESS?"ITM-RG01":"ITM-RG02",name:nmx,category:"소모품",sub:"특수 포션",grade:"신화",weight:.2,effect:"능력치 재분배 (모든 능력치를 시작값으로 되돌리고 포인트 환급)",desc:"솔레니아 대성당에서 축복한 성수. 마시면 몸에 새긴 단련이 처음으로 되돌아간다. "+extra,use:"사용",field:"없음",fieldStars:"",dungeon:"없음",dungeonStars:"",tag:"특수",note:"특수 아이템 · 드롭/제작 불가"};
+ ITEM_DATA.push(d);ITEM_BY_NAME[nmx]=d;registerItem(nmx,true);
+}
+if(DB[REGRESS_B])DB[REGRESS_B].bound=1;
 
 // ---- 아이템 기본가: 등급 밴드 안에서 아이템별 고유 가격을 배정 ----
 const PRICE_CAT_ORDER={"재료":0,"소모품":1,"특수":2,"귀중품":3,"도구":4,"장비":5};
@@ -5421,7 +5516,7 @@ async function attemptRevive(targetUid,targetName,d){
  let cd=null;try{cd=await S.getReviveCooldown(uid)}catch(e){}
  if(cd&&+cd.until>Date.now())return toast(`소생 쿨타임이 남아 있습니다. (${Math.ceil((+cd.until-Date.now())/60000)}분)`);
  try{await syncPresence(true)}catch(e){}
- const int=+((me.stats&&me.stats[2])||5),chance=Math.min(99,Math.round(90+Math.max(0,int-5)*0.6));
+ const healLv=Math.max(0,Math.min(SKILL_MAX,+((me.skills||{}).heal||0))),chance=Math.min(99,Math.round(90+healLv*0.5)); /* 2026-12-28 지력 → 치유 기능 1당 +0.5% */
  if(Math.random()*100<chance){
   try{
    await S.requestRevive(targetUid,{from:uid,fromName:me.name,at:Date.now()});
@@ -5460,7 +5555,7 @@ function btns(x,i){const n=nm(x),it=info(n),dis=(me.travel||me.rest||me.expediti
  if(it.t==="box")h+=B("open","열기");
  if(isIngredient(n))h+=B("make","만들기");
  if(isHpPotion(n))h+=`<button class="sm2${isPotionAutoLocked(n)?" lock-on":""}" data-a="autolock" data-i="${i}"${dis}>${isPotionAutoLocked(n)?"자동소비 잠금 해제":"자동소비 잠금"}</button>`;
- if(!it.bound)h+=D("drop","버리기")+D("destroy","파기"); // 선물하기는 NPC 대화창에서만 (2026-11-10)
+ if(!it.bound)h+=(isRegress(n)?"":D("drop","버리기"))+D("destroy","파기"); // 선물하기는 NPC 대화창에서만 (2026-11-10)
  h+=`<button class="sm2${locked?" lock-on":""}" data-a="itemlock" data-i="${i}"${dis}>${locked?"잠금 해제":"잠금"}</button>`;
  return h}
 let invQuery="",invTab="전체";
@@ -5556,10 +5651,13 @@ function openBox(x){
  if(got.length&&got.every(n=>(info(n).grade||"일반")==="일반"))tryBadTrait("불운");
  pop("던전 보상 상자",`<p>난도 ${tier==="78"?"★7~8":"★4~5"} 보상</p><p><b>획득</b> ${esc(tally(got)||"없음")}</p>`,[{t:"확인"}])}
 function qtyHtml(max){
- return `<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin:10px 0"><span>개수</span><div style="display:flex;align-items:center;gap:6px"><button type="button" class="btn alt sm2" data-q="-1">−</button><input type="number" inputmode="numeric" id="qty" min="1" max="${max}" value="1" style="width:64px;text-align:center;background:var(--panel2);border:1px solid var(--line);color:var(--text);padding:6px;border-radius:4px"><button type="button" class="btn alt sm2" data-q="1">＋</button><span class="dim">/ ${max}</span></div></div>`;
+ // 2026-12-28 개수 선택: 숫자 직접 입력 + −/＋ + 슬라이더 + [최소][절반][최대]
+ const half=Math.max(1,Math.floor(max/2));
+ return `<div class="qslide"><div class="qtop"><span class="qlab">개수</span><div class="qnum"><button type="button" class="qpm" data-q="-1" aria-label="1개 빼기">−</button><input type="number" inputmode="numeric" id="qty" min="1" max="${max}" value="1" aria-label="개수" oninput="var r=document.getElementById('qtyR');if(r)r.value=this.value"><span class="qof">/ ${max}</span><button type="button" class="qpm" data-q="1" aria-label="1개 더하기">＋</button></div></div>${max>1?`<input type="range" id="qtyR" min="1" max="${max}" value="1" aria-label="개수 조절" oninput="var q=document.getElementById('qty');if(q){q.value=this.value;q.dispatchEvent(new Event('input',{bubbles:true}))}"><div class="qticks"><button type="button" data-q="min">최소 1</button>${max>=4?`<button type="button" data-q="half">절반 ${half}</button>`:""}<button type="button" data-q="max">최대 ${max}</button></div>`:""}</div>`;
 }
-function qtyVal(max){const el=$("qty");let v=Math.floor(+((el&&el.value)||1));if(!isFinite(v)||v<1)v=1;if(v>max)v=max;if(el)el.value=v;return v}
-function qtyClick(e,max){const b=e.target.closest("[data-q]");if(!b)return;const el=$("qty");if(!el)return;let v=Math.floor(+el.value||1);v+=(b.dataset.q==="-1"?-1:1);v=Math.max(1,Math.min(max,v));el.value=v}
+
+function qtyVal(max){const el=$("qty");let v=Math.floor(+((el&&el.value)||1));if(!isFinite(v)||v<1)v=1;if(v>max)v=max;if(el)el.value=v;const r=$("qtyR");if(r)r.value=v;return v}
+function qtyClick(e,max){const b=e.target.closest("[data-q]");if(!b)return;const el=$("qty");if(!el)return;let v=Math.floor(+el.value||1);const q=b.dataset.q;if(q==="max")v=max;else if(q==="min")v=1;else if(q==="half")v=Math.max(1,Math.floor(max/2));else v+=(q==="-1"?-1:1);v=Math.max(1,Math.min(max,v));el.value=v;try{el.dispatchEvent(new Event("input",{bubbles:true}))}catch(_){}} // 2026-12-28 모두 선택(최대)/모두 빼기(1개)
 function takeItems(n,qty,prefer){const out=[];if(qty===1&&prefer!=null){const ix=me.inv.indexOf(prefer);if(ix>=0){out.push(me.inv.splice(ix,1)[0]);return out}}for(let k=0;k<qty;k++){const ix=me.inv.findIndex(y=>nm(y)===n);if(ix<0)break;out.push(me.inv.splice(ix,1)[0])}return out}
 const READ_HOURS={"초급":1,"중급":2,"고급":3,"전문":4};
 function readTimePct(){
@@ -5649,6 +5747,7 @@ function invAct(a,i){
   return;
  }
  if(me.travel)return toast("이동 중에는 소지품을 사용할 수 없습니다.");if(actionLock("휴식 중에는 소지품을 사용할 수 없습니다."))return;const x=me.inv[i];if(x==null)return;const n=nm(x),it=info(n);
+ if(a==="eat"&&isRegress(n)){askRespecItem(i);return}
  if(a==="eat"&&n==="모닥불 키트"){campfireUsePrompt(x);return}
  if(a==="eat"&&n==="비상 탈출 부적")return toast("전투 중 도주할 때 사용할 수 있다. 장기·던전 탐사에서는 위험할 때 자동으로 사용된다.");
  if(a==="eat"){const act=eatLabel(it);
@@ -6888,6 +6987,7 @@ function guildWhLogHtml(g){
  return `<div class="g-whlog"><p class="dim sm" style="margin:8px 0">길드 창고의 물건과 금고 골드가 들어오고 나간 기록입니다. 최근 ${GUILD_WH_LOG_MAX}개까지 남습니다.</p>${rows||`<div class="g-empty">아직 기록이 없습니다.</div>`}</div>`;
 }
 async function guildDeposit(name){
+ if(isRegress(name))return toast("회귀의 성수는 창고에 넣을 수 없습니다.");
  if(guildDownBlock("창고"))return;
  if(!name||!guildView.data)return;
  if(!guildPerm(guildView.data,"warehouseDeposit"))return toast("창고에 물건을 넣을 권한이 없습니다.");
@@ -6898,6 +6998,7 @@ async function guildDeposit(name){
  $("pb").onclick=e=>qtyClick(e,max);
 }
 async function depositGuildItems(name,qty){
+ if(isRegress(name))return toast("회귀의 성수는 창고에 넣을 수 없습니다.");
  if(guildDownBlock("창고"))return;
  if(!guildView.data)return;
  if(!guildPerm(guildView.data,"warehouseDeposit"))return toast("창고에 물건을 넣을 권한이 없습니다.");
@@ -8885,7 +8986,7 @@ function exploreUsed(){
 }
 $("explore").onclick=()=>{if(actionLock("휴식 중에는 수색할 수 없습니다."))return;const used=exploreUsed();if(used>=EXPLORE_DAILY_LIMIT)return toast(`오늘의 주변 수색 한도를 모두 사용했습니다. (${EXPLORE_DAILY_LIMIT}/${EXPLORE_DAILY_LIMIT})`);const left=EXPLORE_COOLDOWN-(Date.now()-(me.lastExplore||0));if(left>0)return toast(`수색 쿨타임 ${Math.ceil(left/1000)}초`);if(!starvationActionCost())return;me.lastExplore=Date.now();me.exploreDay=exploreDayKey();me.exploreCount=(Math.floor(+me.exploreCount||0))+1;spendHunger(1);if(me.hunger[0]<=0){checkVitals();return}if(!me.pet&&Date.now()>=(+me.petAdoptLockUntil||0)&&Math.random()<.005){showPetDiscovery();return}let metMonster=false;try{titleTrackExplore()}catch(e){};const tier=battleStars(),areaObj=(()=>{try{return AR(me.area)}catch(e){return null}})(),r=Math.random(),encRed=Math.min(.8,calcStats(me).encounterRed);
  // 함정도 아이템 획득·전투처럼 탐사 결과 중 하나로 출력한다.
- const trapChance=.05*(1-Math.min(.8,traitTotal("trapRed")));
+ const trapChance=.05*(1-Math.min(.8,traitTotal("trapRed")+(calcStats(me).trapAvoid||0))); /* 2026-12-28 지각 5 초과분 1당 함정 확률 -2% */
  wearTools(["낡은 지도서","은신 도구"]);
  if(Math.random()<trapChance){
   const trapRed=calcStats(me).trapDamageRed||0;
@@ -11004,7 +11105,7 @@ function tradeRender(){
   const seen=new Set(),rows=[];
   for(const x of me.inv){
    const n=nm(x);if(seen.has(n))continue;
-   const it=info(n);if(it.bound)continue;
+   const it=info(n);if(it.bound||isRegress(n))continue;
    seen.add(n);rows.push({n,q:count(n),unit:shopSellUnit(n),cm:citySellMod(n)});
   }
   const q=tradeSearch.trim().toLowerCase();
@@ -11756,6 +11857,8 @@ const tradeDone=new Set(),tradeReturned=new Set();
 function tradeDom(){
  if(!tradeEl){tradeEl=document.createElement("div");tradeEl.className="adm-pop trade-pop";tradeEl.hidden=true;document.body.appendChild(tradeEl);
   tradeEl.onclick=e=>{if(e.target===tradeEl)return cancelTrade();const b=e.target.closest("button");if(!b)return;
+   if(b.dataset.tqstep!=null){const row=b.closest(".trade-item"),inp=row&&row.querySelector("input.trade-qty");if(inp){const mn=+inp.min||0,mx=+inp.max||Infinity;inp.value=Math.max(mn,Math.min(mx,Math.floor(+inp.value||0)+(+b.dataset.tqstep)))}return}
+   if(b.hasAttribute("data-tqmax")||b.hasAttribute("data-tqmin")){const row=b.closest(".trade-item"),inp=row&&row.querySelector("input.trade-qty");if(inp)inp.value=b.hasAttribute("data-tqmax")?(inp.max||inp.value):(+inp.min>0?inp.min:1);return}
    if(b.hasAttribute("data-tcancel"))return cancelTrade();
    if(b.hasAttribute("data-tready"))return tradeToggleReady();
    if(b.hasAttribute("data-tfinal"))return finalizeTrade();
@@ -11806,7 +11909,7 @@ function settleTrade(v){
  try{titleAdd("social.trades")}catch(e){}
  const otherId=v.a===uid?v.b:v.a,theirs=tradeOffer(v,otherId),myGold=tradeGold(v,uid),theirGold=tradeGold(v,otherId);
  let forced=0;
- theirs.forEach(x=>{const it=cp(x);if(DELETED_ITEMS.has(nm(it)))return;if(!addItem(it)){me.inv.push(it);forced++}});
+ theirs.forEach(x=>{let it=cp(x);if(DELETED_ITEMS.has(nm(it)))return;if(it===REGRESS)it=REGRESS_B; /* 2026-12-28 거래로 받은 회귀의 성수는 귀속 */if(!addItem(it)){me.inv.push(it);forced++}});
  me.gold=Math.max(0,(+me.gold||0)-myGold+theirGold);
  try{p2pTalkXP(tradeOffer(v,uid),theirs,myGold,theirGold)}catch(e){console.warn(e)}
  bag();
@@ -11850,6 +11953,7 @@ async function tradeAddName(name,qty=1){
  if(!tradeState||tradeState.status!=="open"||tradeBusy)return;
  if(tradeState.ready&&tradeState.ready[uid])return toast("확정을 취소한 뒤 아이템을 올릴 수 있습니다.");
  name=String(name);qty=Math.max(1,Math.floor(+qty||1));
+ if(info(name).bound)return toast("귀속 아이템은 거래할 수 없습니다.");
  const idxs=[];
  me.inv.forEach((x,i)=>{if(idxs.length<qty&&typeof x==="string"&&nm(x)===name)idxs.push(i)});
  if(!idxs.length)return toast(`${name}이(가) 없습니다.`);
@@ -11913,15 +12017,15 @@ function renderTradePop(){
  const offerRows=(arr,editable)=>{const gs=offerGroups(arr);return gs.length?gs.map(g=>{
   if(g.str){
    const enc=esc(encodeURIComponent(g.n)),max=g.q+count(g.n);
-   return `<div class="trade-item"><b>${esc(g.n)}</b><small>×${g.q}</small>${editable?`<input type="number" class="trade-qty" min="0" max="${max}" value="${g.q}" data-toq="${enc}" aria-label="${esc(g.n)} 수량"><button type="button" data-tqset="${enc}">적용</button><button type="button" data-trmn="${enc}">내리기</button>`:""}</div>`;
+   return `<div class="trade-item"><b>${esc(g.n)}</b><small>×${g.q}</small>${editable?`<span class="qseg-s"><button type="button" data-tqstep="-1" aria-label="1개 빼기">−</button><input type="number" class="trade-qty" min="0" max="${max}" value="${g.q}" data-toq="${enc}" aria-label="${esc(g.n)} 수량"><button type="button" data-tqstep="1" aria-label="1개 더하기">＋</button><button type="button" data-tqmax>최대</button></span><button type="button" data-tqset="${enc}">적용</button><button type="button" data-trmn="${enc}">내리기</button>`:""}</div>`;
   }
   return tradeItemHtml(g.item,editable?`<button type="button" data-trm="${g.idx[0]}">내리기</button>`:"");
  }).join(""):`<div class="trade-empty">올린 아이템이 없습니다.</div>`};
- const invGroups=tradeGroups(me.inv);
+ const invGroups=tradeGroups(me.inv).filter(g=>!info(g.n).bound); // 2026-12-28 귀속 아이템은 거래 목록에서 제외
  const invRows=invGroups.length?invGroups.map(g=>{
   if(g.str){
    const enc=esc(encodeURIComponent(g.n));
-   return `<div class="trade-item"><b>${esc(g.n)}</b><small>×${g.q}</small><input type="number" class="trade-qty" min="1" max="${g.q}" value="1" data-tinq="${enc}" aria-label="${esc(g.n)} 수량"><button type="button" data-taddn="${enc}">올리기</button></div>`;
+   return `<div class="trade-item"><b>${esc(g.n)}</b><small>×${g.q}</small><span class="qseg-s"><button type="button" data-tqmin>최소</button><button type="button" data-tqstep="-1" aria-label="1개 빼기">−</button><input type="number" class="trade-qty" min="1" max="${g.q}" value="1" data-tinq="${enc}" aria-label="${esc(g.n)} 수량"><button type="button" data-tqstep="1" aria-label="1개 더하기">＋</button><button type="button" data-tqmax>최대</button></span><button type="button" data-taddn="${enc}">올리기</button></div>`;
   }
   return tradeItemHtml(g.item,`<button type="button" data-tadd="${g.idx[0]}">올리기</button>`);
  }).join(""):`<div class="trade-empty">소지품이 없습니다.</div>`;
@@ -11965,6 +12069,7 @@ async function tradeAdd(i){
  if(!tradeState||tradeState.status!=="open"||tradeBusy)return;
  if(tradeState.ready&&tradeState.ready[uid])return toast("확정을 취소한 뒤 아이템을 올릴 수 있습니다.");
  const x=me.inv[i];if(x==null)return;
+ if(info(nm(x)).bound)return toast("귀속 아이템은 거래할 수 없습니다.");
  tradeBusy=true;
  const item=cp(x),mine=tradeOffer(tradeState,uid).slice();
  mine.push(item);me.inv.splice(i,1);tradeState.offers=tradeState.offers||{};tradeState.offers[uid]=mine;
@@ -12401,6 +12506,7 @@ async function claimMailItem(mid,quiet=false){
   });
   if(!res.committed||!claimed){if(!quiet)toast("이미 받았거나 첨부가 없습니다.");return null}
  }catch(e){console.warn("mail claim",e);if(!quiet)toast("첨부를 받지 못했습니다.");return null}
+ if(claimed.n===REGRESS&&!m.admin)claimed.n=REGRESS_B; // 2026-12-28 다른 사람에게 받은 회귀의 성수는 귀속
  let got=0;
  for(let i=0;i<claimed.q;i++){if(!addItem(mailItemObj(claimed)))break;got++}
  if(!got){
@@ -12451,7 +12557,7 @@ function openComposeNote(toUid,toName){
  noteAttachObjs=all.filter(r=>noteGearOk(r.x)&&!isItemLocked(nm(r.x))&&!info(nm(r.x)).bound).map(r=>r.x);
  const gearOpts=noteAttachObjs.map((x,k)=>`<option value="o:${k}">${esc(nm(x))} · 내구도 ${fmt1(x.dur)}/${safeNum(x.max,0)}</option>`).join("");
  const opts=rows.map(r=>`<option value="${esc(r.x)}">${esc(r.x)} (보유 ${r.q})</option>`).join("")+(gearOpts?`<optgroup label="장비·도구 (1개씩)">${gearOpts}</optgroup>`:"");
- pop("쪽지 보내기",`<div class="note-compose"><div class="dim">받는 사람 : <b>${esc(toName||"상대")}</b></div>${me.isAdmin?`<input type="text" id="noteTitle" maxlength="40" placeholder="제목 (선택)">`:""}<textarea id="noteText" maxlength="300" placeholder="쪽지 내용을 입력하세요"></textarea><div class="note-row"><select id="noteItem"><option value="">첨부 안 함</option>${opts}</select><input type="number" id="noteQty" min="1" value="1" inputmode="numeric" aria-label="첨부 수량"></div><div class="note-row"><span class="dim">골드</span><input type="number" id="noteGold" min="0" max="${me.gold}" value="0" inputmode="numeric" aria-label="첨부 골드"><span class="dim">G · 보유 ${me.gold} G</span></div><div class="note-actions"><button type="button" class="btn" id="noteSend">보내기</button></div></div>`,[{t:"닫기"}]);
+ pop("쪽지 보내기",`<div class="note-compose"><div class="dim">받는 사람 : <b>${esc(toName||"상대")}</b></div>${me.isAdmin?`<input type="text" id="noteTitle" maxlength="40" placeholder="제목 (선택)">`:""}<textarea id="noteText" maxlength="300" placeholder="쪽지 내용을 입력하세요"></textarea><div class="note-row"><select id="noteItem"><option value="">첨부 안 함</option>${opts}</select><span class="qseg-s"><button type="button" data-nq="min">최소</button><button type="button" data-nq="-1" aria-label="1개 빼기">−</button><input type="number" id="noteQty" min="1" value="1" inputmode="numeric" aria-label="첨부 수량"><button type="button" data-nq="1" aria-label="1개 더하기">＋</button><button type="button" data-nq="max">최대</button></span></div><div class="note-row"><span class="dim">골드</span><input type="number" id="noteGold" min="0" max="${me.gold}" value="0" inputmode="numeric" aria-label="첨부 골드"><span class="dim">G · 보유 ${me.gold} G</span></div><div class="note-actions"><button type="button" class="btn" id="noteSend">보내기</button></div></div>`,[{t:"닫기"}]);
  const q=$("noteQty"),sel=$("noteItem");
  if(q)q.disabled=true;
  if(sel)sel.onchange=()=>{
@@ -12461,7 +12567,7 @@ function openComposeNote(toUid,toName){
   if(n.startsWith("o:")){q.value="1";q.max="1";q.disabled=true;return}
   const max=Math.max(1,count(n));q.max=String(max);if(+q.value>max)q.value=String(max);
  };
- const pb=$("pb");if(pb)pb.onclick=e=>{if(e.target.closest("#noteSend"))sendNote(toUid,toName)};
+ const pb=$("pb");if(pb)pb.onclick=e=>{const nq=e.target.closest("[data-nq]");if(nq){const s2=$("noteItem"),q2=$("noteQty");if(!s2||!q2||!s2.value||q2.disabled)return;const mx=Math.max(1,count(s2.value)),d=nq.dataset.nq;q2.value=String(d==="max"?mx:d==="min"?1:Math.max(1,Math.min(mx,Math.floor(+q2.value||1)+(+d))));return}if(e.target.closest("#noteSend"))sendNote(toUid,toName)};
 }
 async function sendNote(toUid,toName){
  if(!toUid||toUid===uid)return;
@@ -12565,9 +12671,20 @@ if(uid){const p=pubProfile();p.at=Date.now();profileAt=Date.now();S.setProfile(u
 T(()=>{if(!uid)return;const p=pubProfile(),j=JSON.stringify(p);if(j!==lastProfile||Date.now()-profileAt>60000){lastProfile=j;profileAt=Date.now();p.at=profileAt;S.setProfile(uid,p).catch(()=>{})}},3000);
 T(itemLogTick,2000);setTimeout(itemLogTick,0);
 function savePartyBattleSeen(){try{opts.save(cp(snap()))}catch(e){}}
-const snap=()=>({cont:me.cont,area:me.area,sub:me.sub,gold:me.gold,items:me.inv,equipped:me.equipped,vehicles:me.vehicles,pet:me.pet,petAdoptLockUntil:me.petAdoptLockUntil,ground:me.ground,blocked:me.blocked,fx:me.fx,hp:me.hp,mp:me.mp,hunger:me.hunger,travel:me.travel,color:me.color,traits:me.traits,lastTraitDay:me.lastTraitDay,rest:me.rest,read:me.read,downed:me.downed,stats:me.stats,skills:me.skills,lv:me.lv,xp:me.xp,skillXp:me.skillXp,statPts:me.statPts,skillPts:me.skillPts,crafted:me.crafted,codexItems:me.codexItems||{},codexMonsters:me.codexMonsters||{},titles:titleSafeTitles(),speedPotionGrant:me.speedPotionGrant,dunBoxGrant1:!!me.dunBoxGrant1,speedPotionGrant2:!!me.speedPotionGrant2,mpGrant50:!!me.mpGrant50,partyBattleSeen:me.partyBattleSeen||"",itemLogSeq:me.itemLogSeq||0,pendingRun:me.pendingRun||null,proposalMissedId:me.proposalMissedId||null,rideSeen:me.rideSeen||"",inbox:me.inbox||[],outReqs:me.outReqs||[],friends:me.friends||{},party:me.party,partyId:me.partyId,partyLeader:me.partyLeader,lastExplore:me.lastExplore,exploreDay:me.exploreDay,npcGiftDay:me.npcGiftDay||"",whTabs:me.whTabs||[],npcGifts:me.npcGifts||{},bookReads:me.bookReads||null,exploreCount:me.exploreCount,gatherCount:me.gatherCount,hungerAt:me.hungerAt,guild:me.guild,intro:me.intro,expedition:me.expedition,logSeq:me.logSeq,expLogs:me.expLogs,expMeta:me.expMeta,expArchive:me.expArchive,walkDay:me.walkDay,walkMin:me.walkMin,walkRolls:me.walkRolls,potionGrant:me.potionGrant,potionGrant20:me.potionGrant20,mpAt:me.mpAt,mpCarry:me.mpCarry,potionLock:me.potionLock,itemLock:me.itemLock,guildId:me.guildId,photo:me.photo,mageTraitMagic5:me.mageTraitMagic5,priestTraitHeal5:me.priestTraitHeal5,gmTestWeapons:me.gmTestWeapons,tutorialSeen:!!me.tutorialSeen,affection:me.affection||{},specialBought:me.specialBought||{day:"",list:[]},affDecayDay:typeof me.affDecayDay==="number"?me.affDecayDay:null,badgeGiven:me.badgeGiven||{},quests:me.quests||{active:[],done:{}},p2pTalk:me.p2pTalk||{day:"",n:0},lastRestAt:me.lastRestAt||0,panicCureAt:me.panicCureAt||0,expChain:me.expChain||{n:0,lastEnd:0}});
+const snap=()=>({cont:me.cont,area:me.area,sub:me.sub,gold:me.gold,items:me.inv,equipped:me.equipped,vehicles:me.vehicles,pet:me.pet,petAdoptLockUntil:me.petAdoptLockUntil,ground:me.ground,blocked:me.blocked,fx:me.fx,hp:me.hp,mp:me.mp,hunger:me.hunger,travel:me.travel,color:me.color,traits:me.traits,lastTraitDay:me.lastTraitDay,rest:me.rest,read:me.read,downed:me.downed,stats:me.stats,skills:me.skills,lv:me.lv,xp:me.xp,skillXp:me.skillXp,statPts:me.statPts,skillPts:me.skillPts,crafted:me.crafted,codexItems:me.codexItems||{},codexMonsters:me.codexMonsters||{},titles:titleSafeTitles(),speedPotionGrant:me.speedPotionGrant,statRespec1:!!me.statRespec1,regressGrant1:!!me.regressGrant1,dunBoxGrant1:!!me.dunBoxGrant1,speedPotionGrant2:!!me.speedPotionGrant2,mpGrant50:!!me.mpGrant50,partyBattleSeen:me.partyBattleSeen||"",itemLogSeq:me.itemLogSeq||0,pendingRun:me.pendingRun||null,proposalMissedId:me.proposalMissedId||null,rideSeen:me.rideSeen||"",inbox:me.inbox||[],outReqs:me.outReqs||[],friends:me.friends||{},party:me.party,partyId:me.partyId,partyLeader:me.partyLeader,lastExplore:me.lastExplore,exploreDay:me.exploreDay,npcGiftDay:me.npcGiftDay||"",whTabs:me.whTabs||[],npcGifts:me.npcGifts||{},bookReads:me.bookReads||null,exploreCount:me.exploreCount,gatherCount:me.gatherCount,hungerAt:me.hungerAt,guild:me.guild,intro:me.intro,expedition:me.expedition,logSeq:me.logSeq,expLogs:me.expLogs,expMeta:me.expMeta,expArchive:me.expArchive,walkDay:me.walkDay,walkMin:me.walkMin,walkRolls:me.walkRolls,potionGrant:me.potionGrant,potionGrant20:me.potionGrant20,mpAt:me.mpAt,mpCarry:me.mpCarry,potionLock:me.potionLock,itemLock:me.itemLock,guildId:me.guildId,photo:me.photo,mageTraitMagic5:me.mageTraitMagic5,priestTraitHeal5:me.priestTraitHeal5,gmTestWeapons:me.gmTestWeapons,tutorialSeen:!!me.tutorialSeen,affection:me.affection||{},specialBought:me.specialBought||{day:"",list:[]},affDecayDay:typeof me.affDecayDay==="number"?me.affDecayDay:null,badgeGiven:me.badgeGiven||{},quests:me.quests||{active:[],done:{}},p2pTalk:me.p2pTalk||{day:"",n:0},lastRestAt:me.lastRestAt||0,panicCureAt:me.panicCureAt||0,expChain:me.expChain||{n:0,lastEnd:0}});
 // 기존 캐릭터 1회 지급: 이동속도 증가 포션 20개
 const SPEED_POTION_GRANT_CUTOFF=Date.parse("2026-11-07T23:59:59+09:00");
+// 2026-12-28 능력치 재조정: 회귀의 성수 1개 지급 (재분배 버튼을 이미 쓴 캐릭터·GM 제외)
+if(!me.regressGrant1){
+ me.regressGrant1=true;
+ if(!me.statRespec1&&!me.isAdmin){
+  try{itemReason("운영 지급 · 능력치 재조정")}catch(e){}
+  me.inv.push(REGRESS);
+  try{bag()}catch(e){}
+  try{toast("능력치 효과가 바뀌어 회귀의 성수 1개가 지급되었습니다.")}catch(e){}
+ }
+ try{opts.save(cp(snap()))}catch(e){}
+}
 if(!me.speedPotionGrant&&(+char.createdAt||0)<SPEED_POTION_GRANT_CUTOFF){
  for(let i=0;i<20;i++)me.inv.push("이동속도 증가 포션");
  me.speedPotionGrant=true;
@@ -12641,7 +12758,8 @@ function renderStatus(){
  const lvHead=`<div class="lvhead"><div><div class="lv">Lv ${me.lv}${maxed?" MAX":""}</div><div class="xpt">${maxed?"최고 레벨":`${me.xp} / ${need} XP`}</div></div><div class="ptline">능력치 <b>${statLeft}</b> · 기능 <b>${skillLeft}</b>${pendingTotal?` <span class="dim">(대기 ${pendingTotal})</span>`:""}</div></div><div class="xpbar"><i style="width:${xpPct}%"></i></div>`;
  const allocBar=canAlloc?`<div class="allocbar"><span>+ / − 로 조정한 뒤 <b>확인</b>을 눌러 확정하세요.</span><div class="row"><button class="btn alt sm2" id="statReset" ${pendingTotal?"":"disabled"}>초기화</button><button class="btn sm2" id="statConfirm" ${pendingTotal?"":"disabled"}>확인</button></div></div>`:"";
  const row=(l,v,c)=>`<div class="strow"><span>${l}</span><b class="${c||""}">${v}</b></div>`;
- const base=STATS.map((n,i)=>{const cur=+me.stats[i]||0,draft=+(statDraft[i]||0),val=cur+draft,btns=me.isAdmin?`<button class="pt" data-gmsp="${i}" data-d="-1" title="GM -1" ${cur<=1?"disabled":""}>−</button><button class="pt" data-gmsp="${i}" data-d="1" title="GM +1" ${cur>=999?"disabled":""}>+</button>`:canStat?`<button class="pt" data-sp="${i}" data-d="-1" title="-1" ${draft<=0?"disabled":""}>−</button><button class="pt" data-sp="${i}" data-d="1" title="+1" ${statLeft<=0||val>=20?"disabled":""}>+</button>`:"";return `<div class="strow"><span>${n}</span><b class="${draft?"pending":""}">${val}${btns}</b></div>`}).join("");
+ const baseRows=STATS.map((n,i)=>{const cur=+me.stats[i]||0,draft=+(statDraft[i]||0),val=cur+draft,btns=me.isAdmin?`<button class="pt" data-gmsp="${i}" data-d="-1" title="GM -1" ${cur<=1?"disabled":""}>−</button><button class="pt" data-gmsp="${i}" data-d="1" title="GM +1" ${cur>=999?"disabled":""}>+</button>`:canStat?`<button class="pt" data-sp="${i}" data-d="-1" title="-1" ${draft<=0?"disabled":""}>−</button><button class="pt" data-sp="${i}" data-d="1" title="+1" ${statLeft<=0||val>=20?"disabled":""}>+</button>`:"";return `<div class="strow${statInfoOpen===i?" open":""}"><button type="button" class="st-name" data-stinfo="${i}" aria-expanded="${statInfoOpen===i}">${n}<span class="tcaret">▾</span></button><b class="${draft?"pending":""}">${val}${btns}</b></div>`});
+ const base=baseRows.map((h,k)=>h+((statInfoOpen!=null&&k===(statInfoOpen|1))?statInfoPanel(statInfoOpen):"")).join("");
  const combat=[
   ["근접 공격력",fmtRange(st.meleeAtkMin,st.meleeAtkMax)],
   ["원거리 공격력",fmtRange(st.rangedAtkMin,st.rangedAtkMax)],
@@ -12709,7 +12827,8 @@ function renderStatus(){
   `<h2 style="margin-top:14px">요리 성공률</h2><div class="stgrid">${ITEM_GRADES.map(g=>row(g,fmt1(cookSuccessInfo(me,g).pct)+"%")).join("")}</div>`+
   fxSection+toolSection;
  if($("v-stat"))$("v-stat").scrollTop=statusScrollPos}
-$("v-stat").onclick=e=>{const sp=e.target.closest("[data-sp]"),sk=e.target.closest("[data-sk]"),fx=e.target.closest("[data-fxopen]");
+$("v-stat").onclick=e=>{const sti=e.target.closest("[data-stinfo]");if(sti){const k=+sti.dataset.stinfo;statInfoOpen=statInfoOpen===k?null:k;statusScrollPos=$("v-stat").scrollTop;renderStatus();return}
+ const sp=e.target.closest("[data-sp]"),sk=e.target.closest("[data-sk]"),fx=e.target.closest("[data-fxopen]");
  // 2026-11-22: GM은 능력치·기능을 포인트 없이 바로 +1/-1 (능력치 1~999, 기능 0~최대)
  const gsp=e.target.closest("[data-gmsp]"),gsk=e.target.closest("[data-gmsk]");
  if((gsp||gsk)&&me.isAdmin){const d=+(gsp||gsk).dataset.d||0,before=calcStats(me);
