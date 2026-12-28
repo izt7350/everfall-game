@@ -8983,7 +8983,7 @@ function finishBattle(win){
   }
  }
 }
-const EXPLORE_DAILY_LIMIT=60,EXPLORE_COOLDOWN=10000;
+const EXPLORE_DAILY_LIMIT=60,EXPLORE_COOLDOWN=2000; /* 2026-12-28 수색 쿨타임 10초 → 2초 */
 const exploreDayKey=()=>new Intl.DateTimeFormat("sv",{timeZone:"Asia/Seoul"}).format(new Date(Date.now()-6*3600000));
 function exploreUsed(){
  const k=exploreDayKey();
@@ -9048,7 +9048,7 @@ $("explore").onclick=()=>{if(actionLock("휴식 중에는 수색할 수 없습�
  }
  bag()};
 function exploreCd(){const b=$("explore");if(!b)return;const used=exploreUsed(),dayDone=used>=EXPLORE_DAILY_LIMIT,left=EXPLORE_COOLDOWN-(Date.now()-(me.lastExplore||0)),busy=!!me.travel||!!me.expedition||!!me.read,resting=!!me.rest,down=!!me.downed||!!me.deadPending;b.disabled=busy||resting||down||dayDone||left>0;b.textContent=down?"쓰러짐":resting?"휴식 중":me.read?"독서 중":me.travel?"이동 중":me.expedition?"탐사 중":dayDone?"오늘 수색 완료":left>0?`수색하기 (${Math.ceil(left/1000)})`:"수색하기";const st=$("explorest");if(st)st.textContent=` (${used}/${EXPLORE_DAILY_LIMIT})`}
-T(exploreCd,1000);exploreCd();
+T(exploreCd,250);exploreCd(); /* 2026-12-28 쿨타임 2초라 버튼이 늦게 풀리지 않게 0.25초마다 확인 */
 // ---- 낚시 / 채광 ----
 const GATHER_CD=5000,FISHING_SPOTS=["dock","beach"];
 let fishAt=0,mineAt=0;
