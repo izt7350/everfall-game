@@ -4815,6 +4815,7 @@ function pickWeighted(list){
 const DROP_WEIGHT={"소생약":0.2}; // 2026-11-13: 생수·약초 2배 가중치 제거 (너무 흔하게 나옴) / 2026-12-10: 소생약 0.2배(활동량 많은 날 기준 ★7 약 2.5일에 1개)
 // 지역 태그 전용 후보에서 뽑힐 때만 적용하는 가중치 (1 미만 = 덜 나옴). 수변 지역의 생수가 20% 가까이 나와 낮춤 (2026-11-13)
 const DROP_WEIGHT_EXACT={"생수":0.5};
+var FIELD_GEAR_MAX="희귀";
 function pickItem(category,grade,tag,source){
  let sub=null;if(String(category).includes(":")){const p=String(category).split(":");category=p[0];sub=p[1]}
  const dungeon=String(source).startsWith("dungeon");
@@ -4823,7 +4824,10 @@ function pickItem(category,grade,tag,source){
   if(gi-d>=0)order.push(ITEM_GRADES[gi-d]);
   if(gi+d<ITEM_GRADES.length)order.push(ITEM_GRADES[gi+d]);
  }
+ // 2026-12-28 영웅 이상 장비는 필드 수색·채집·펫 물어오기·일반 몬스터에서 안 나옴 (던전·정예 이상 토벌·제작 전용). 희귀 이하로 대체.
+ const fieldGearCap=category==="장비"&&(source==="gather"||source==="gatherBonus"||source==="fieldNormal");
  for(const g of order){
+  if(fieldGearCap&&ITEM_GRADES.indexOf(g)>ITEM_GRADES.indexOf(FIELD_GEAR_MAX))continue;
   // 채집은 필드·던전 어느 한쪽에서라도 나오는 아이템이면 후보 (특수 아이템 등 던전 전용 분류도 채집에서 나오도록)
   const gather=source==="gather";
   // 2026-11-14: 채집의 '재료' 뽑기에는 캠핑 소모품(모닥불 키트)도 재료 일반 아이템처럼 함께 후보로
@@ -9193,7 +9197,7 @@ function codexItems(){
 }
 function codexSources(d){
  const out=[];
- if(d.field&&d.field!=="없음")out.push(`필드 드롭 · ${d.field}${d.fieldStars?` (★${d.fieldStars})`:""}`);
+ if(d.field&&d.field!=="없음")out.push(`필드 드롭 · ${d.field}${d.category==="장비"&&ITEM_GRADES.indexOf(d.grade)>ITEM_GRADES.indexOf(FIELD_GEAR_MAX)?" · 정예 이상 토벌만":""}${d.fieldStars?` (★${d.fieldStars})`:""}`); /* 2026-12-28 영웅 이상 장비는 필드 수색·일반 몬스터에서 안 나옴 */
  if(d.dungeon&&d.dungeon!=="없음")out.push(`던전 드롭 · ${d.dungeon}${d.dungeonStars?` (★${d.dungeonStars})`:""}`);
  const rec=RECIPES.find(r=>r.out===d.name);
  if(rec)out.push(d.sub==="요리"?"요리 제작":"제작");
