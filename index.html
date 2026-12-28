@@ -3606,7 +3606,7 @@ function statInfoPanel(i){
 }
 /* 2026-12-28 능력치 재조정 기념 1회 무료 재분배: 모든 능력치를 시작값(5 + 직업 보너스 + 특성 민첩)으로 되돌리고 그만큼 포인트로 돌려준다. */
 function respecBase(){
- const b=[BASE,BASE,BASE,BASE,BASE,BASE],js=JOB_STAT[me.job]||JOB_STAT[JOB_ALIAS[me.job]];
+ /* 2026-12-28 이 범위의 BASE는 이동 비용 객체라 능력치 기본값 5를 직접 씀 (NaN 버그) */const b=[5,5,5,5,5,5],js=JOB_STAT[me.job]||JOB_STAT[JOB_ALIAS[me.job]];
  if(js)b[js[0]]+=js[1];
  (me.traits||[]).forEach(t=>{const tr=TRAITS[t];if(tr&&tr.agi)b[1]+=tr.agi});
  return b;
@@ -3621,7 +3621,7 @@ function askRespecItem(i){
 }
 function doRespecItem(x){
  let idx=me.inv.indexOf(x);if(idx<0)idx=me.inv.findIndex(y=>isRegress(nm(y)));if(idx<0)return toast("성수가 없습니다.");
- const b=respecBase(),n=respecRefund();if(n<=0)return;
+ const b=respecBase(),n=respecRefund();if(!isFinite(n)||n<=0||b.some(v=>!isFinite(v)))return toast("능력치를 계산하지 못했습니다.");
  const used=nm(me.inv[idx]);
  try{itemReason(used+" 사용 · 능력치 재분배")}catch(e){}
  me.inv.splice(idx,1);
