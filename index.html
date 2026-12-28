@@ -1735,7 +1735,7 @@ function charInfoHtml(c,meta){
   <div class="ai-cols"><div><div class="ai-sec">스탯</div><div class="ai-radar">${Array.isArray(c.stats)&&c.stats.length===STATS.length?radar(c.stats,200):'<span class="dim">스탯 없음</span>'}</div></div>
    <div class="ai-meta"><div class="ai-row"><span>길드</span><b>${esc(c.guild||"무소속")}</b></div>
     <div class="ai-row"><span>위치</span><b>${place}</b></div>
-    <div class="ai-row"><span>소지금</span><b>${safeNum(c.gold,0)} G</b></div>
+    ${meta.admin||meta.self?`<div class="ai-row"><span>소지금</span><b>${safeNum(c.gold,0)} G</b></div>`:""}
     <div class="ai-row"><span>레벨</span><b>Lv ${safeNum(c.lv,1)}</b></div>
     <div class="ai-row"><span>동행</span><b>${pet+veh}명</b></div>
     <div class="ai-row"><span>최근 접속</span><b>${meta.lastLogin?fmt(meta.lastLogin):"-"}</b></div>
@@ -10783,7 +10783,7 @@ async function openPlayerProfile(targetUid,name){
  const areaNote=(!self&&targetUid&&name&&!d&&!same)?`<p class="dim" style="margin:0 0 8px;color:var(--bad)">같은 소지역에 있어야 거래하거나 치료할 수 있습니다.</p>`:"";
  if(!p)return admPop("캐릭터 정보",`${areaNote}<div class="ai"><div class="ai-head"><span class="ai-avatar"></span><div class="ai-id">${nameLine}<div class="ai-sub">프로필 정보가 아직 없습니다.</div>${d?'<div class="ai-sub" style="color:var(--bad);font-weight:700">쓰러짐 · '+Math.max(0,Math.ceil((+d.until-Date.now())/60000))+'분 남음</div>':""}</div></div></div>`,buttons,true);
  let body="";
- try{body=areaNote+charInfoHtml(p,{uid:targetUid,lastLogin:p.at,downed:d,nick,realName,rel})}
+ try{body=areaNote+charInfoHtml(p,{uid:targetUid,lastLogin:p.at,downed:d,nick,realName,rel,self}) /* 2026-12-28 다른 사람의 소지금은 숨김(관리자 페이지·본인만 표시) */}
  catch(e){
   console.warn("charInfoHtml",e);
   body=areaNote+`<div class="ai"><div class="ai-head"><span class="ai-avatar"></span><div class="ai-id">${nameLine}<div class="ai-sub">프로필 정보를 표시하지 못했습니다.</div></div></div></div>`;
