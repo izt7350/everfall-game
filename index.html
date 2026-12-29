@@ -774,6 +774,8 @@ body{background:var(--bg);color:var(--text);font:14px/22px "Noto Sans KR","Malgu
 #gameRoot .g-dot{width:7px;height:7px;border-radius:50%;background:var(--dim);display:inline-block;flex:0 0 auto}
 #gameRoot .g-dot.on{background:var(--ok)}
 #gameRoot .g-dot.off{background:var(--bad)}
+#gameRoot .g-seen{margin-left:auto;font-size:11.5px;color:var(--dim);white-space:nowrap}
+#gameRoot .g-seen.on{color:var(--ok);font-weight:600}
 #gameRoot #v-guild{text-align:left}#gameRoot .g-tabtitle{font-weight:800;font-size:18px;margin:4px 0 10px}
 #gameRoot .exp-live{margin:8px 0;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel);text-align:left;font-size:13px}
 #gameRoot .exp-live .el-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline;margin-bottom:6px}
@@ -6489,6 +6491,7 @@ function guildRender(){
  const g=guildView.data;if(!g||!gHost())return;
  const role=guildRole(g),leader=role==="leader",canManage=guildPerm(g,"memberManage");
  const members=guildMembers(g);
+ try{guildOnlineSync(members)}catch(e){}
  const focused=document.activeElement,focusId=focused&&(focused.id==="gWhSearch"||focused.id==="gInvSearch")?focused.id:null,selStart=focusId?focused.selectionStart:null;
  const openLabel=g.open===false?"미공개":"공개";
  const mode=GUILD_JOIN_LABEL[g.joinMode]||"신청 후 승인";
@@ -6538,7 +6541,7 @@ function guildBoardHtml(g){
  </div>
  <div class="g-sec">
   <div class="g-sech">길드 명부 <span class="dim">${members.length}명 · 접속 ${esc(guildView.online||"…")}</span></div>
-  <div class="g-members">${members.sort((a,b)=>guildRankValue(b[1].role)-guildRankValue(a[1].role)||String(a[1].name||"").localeCompare(String(b[1].name||""),"ko")).map(([id,m])=>{const col=nameColor(id);return `<div class="g-item"><span class="g-dot ${guildView.onlineSet.has(id)?"on":"off"}" data-gdot="${esc(id)}"></span><button type="button" class="g-nm" data-gmember="${esc(id)}" title="캐릭터 정보 보기"${col?` style="color:${col}"`:""}>${esc(m.name||"")}${id===uid?" (나)":""}</button><span class="g-chip">${esc(guildRankName(g,m.role||"member"))}</span></div>`}).join("")}</div>
+  <div class="g-members">${members.sort((a,b)=>guildRankValue(b[1].role)-guildRankValue(a[1].role)||String(a[1].name||"").localeCompare(String(b[1].name||""),"ko")).map(([id,m])=>{const col=nameColor(id);return `<div class="g-item"><span class="g-dot ${guildView.onlineSet.has(id)?"on":"off"}" data-gdot="${esc(id)}"></span><button type="button" class="g-nm" data-gmember="${esc(id)}" title="캐릭터 정보 보기"${col?` style="color:${col}"`:""}>${esc(m.name||"")}${id===uid?" (나)":""}</button><span class="g-chip">${esc(guildRankName(g,m.role||"member"))}</span>${guildSeenHtml(id)}</div>`}).join("")}</div>
  </div>
  ${leader?"":`<div class="g-sec" style="text-align:right"><button class="sm2" data-gleave>길드 탈퇴</button></div>`}`;
 }
@@ -6877,7 +6880,7 @@ function guildManageHtml(g){
  const memberList=`<div class="g-sec"><div class="g-sech">길드원 명단 <span class="dim">${members.length}명</span></div>
   <div class="g-members">${members.map(([id,m])=>{
    const role=m.role||"member",col=nameColor(id);
-   return `<div class="g-item"><span class="g-dot ${guildView.onlineSet.has(id)?"on":"off"}" data-gdot="${esc(id)}"></span><button type="button" class="g-nm" data-gmember="${esc(id)}" title="캐릭터 정보 보기"${col?` style="color:${col}"`:""}>${esc(displayName(id,m.name||""))}${id===uid?" (나)":""}</button>${role==="leader"||id===uid?`<span class="g-chip">${esc(guildRankName(g,role))}</span>`:`<select class="g-role" data-grole="${esc(id)}" aria-label="길드원 등급">${roleOpt(role)}</select>`}${canManage&&role!=="leader"&&id!==uid?`<button class="sm2" data-gkick="${esc(id)}">내보내기</button>`:""}</div>`;
+   return `<div class="g-item"><span class="g-dot ${guildView.onlineSet.has(id)?"on":"off"}" data-gdot="${esc(id)}"></span><button type="button" class="g-nm" data-gmember="${esc(id)}" title="캐릭터 정보 보기"${col?` style="color:${col}"`:""}>${esc(displayName(id,m.name||""))}${id===uid?" (나)":""}</button>${role==="leader"||id===uid?`<span class="g-chip">${esc(guildRankName(g,role))}</span>`:`<select class="g-role" data-grole="${esc(id)}" aria-label="길드원 등급">${roleOpt(role)}</select>`}${guildSeenHtml(id)}${canManage&&role!=="leader"&&id!==uid?`<button class="sm2" data-gkick="${esc(id)}">내보내기</button>`:""}</div>`;
   }).join("")}</div></div>`;
  const detail=leader?`<div class="g-sec"><div class="g-sech">상세 설정 <span class="dim">(${esc(guildRankName(g,"leader"))}만 변경 가능)</span></div>
   <div class="g-sub">등급 명칭</div>
@@ -6907,6 +6910,23 @@ function guildManageHtml(g){
  </div></div>`:"";
  return memberList+detail+appHtml+settings;
 }
+// 2026-12-29 길드원 접속 현황: refreshGuildOnline이 어디서도 호출되지 않아 점이 늘 빨강, "접속 …"으로 남던 문제.
+// 길드 탭이 이미 구독 중인 profiles(접속 중이면 최대 60초마다 at 갱신)로 바로 계산한다. 2분 안 = 접속 중.
+const GUILD_ONLINE_MS=120000;
+function guildOnlineSync(members){
+ const now=Date.now(),set=new Set(),pf=guildView.profiles||{};
+ members.forEach(([id])=>{const p=pf[id];if(id===uid||(p&&now-(+p.at||0)<GUILD_ONLINE_MS))set.add(id)});
+ guildView.onlineSet=set;guildView.online=`${set.size}/${members.length}`;
+}
+function guildSeenText(id){
+ if(guildView.onlineSet.has(id))return "접속 중";
+ const p=(guildView.profiles||{})[id],at=p?+p.at||0:0;if(!at)return "기록 없음";
+ const m=Math.floor((Date.now()-at)/60000);
+ if(m<60)return `${Math.max(1,m)}분 전`;
+ const h=Math.floor(m/60);if(h<24)return `${h}시간 전`;
+ const d=Math.floor(h/24);return d<30?`${d}일 전`:"30일 이상";
+}
+function guildSeenHtml(id){const on=guildView.onlineSet.has(id);return `<span class="g-seen${on?" on":""}">${esc(guildSeenText(id))}</span>`}
 async function refreshGuildOnline(members){
  const ids=members.map(([id])=>id),set=new Set();let online=0;
  await Promise.all(ids.slice(0,60).map(async id=>{
